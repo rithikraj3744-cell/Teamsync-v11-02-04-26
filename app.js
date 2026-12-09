@@ -2001,130 +2001,20 @@ let _lcSyncingAll = false; // prevent double sync-all
    2. alfa-leetcode-api /{username} endpoint (ranking/profile)
    3. LeetCode GraphQL via CORS proxy
    Returns: { easy, medium, hard, total, rating, streak, ranking } or null on failure */
-async function fetchLeetCodeStats(handle){
-  if(!handle) return null;
-  const username = handle.replace(/^@/,'').replace(/\/+$/,'').trim();
-  const API_BASE = 'https://alfa-leetcode-api.onrender.com';
-
-  let easy = 0, medium = 0, hard = 0, total = 0, rating = 0, streak = 0, ranking = 0;
-  let gotSolved = false, gotProfile = false;
-
-  // Cache-bust: add random param so API returns fresh data (not cached)
-  const cb = '&cb=' + Date.now();
-
-  // ── Step 1: Fetch solved stats from /{username}/solved ──
+async function fetchLeetCodeStats(handle) {
+  const username = extractLeetCodeHandle(handle);
+  if (!username) return null;
+  const origin = isNativeApp() ? 'https://teamsyncv11.vercel.app' : '';
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(()=>controller.abort(), 15000);
-    const resp = await fetch(`${API_BASE}/${encodeURIComponent(username)}/solved?_=${Date.now()}`, {
-      signal: controller.signal,
-      cache: 'no-store'
+    const response = await fetch(origin + '/api/leetcode?username=' + encodeURIComponent(username), {
+      signal: AbortSignal.timeout(12000)
     });
-    clearTimeout(timeoutId);
-    if(resp.ok){
-      const data = await resp.json();
-      if(data && !data.errors && (data.solvedProblem != null || data.easySolved != null)){
-        easy   = data.easySolved   || 0;
-        medium = data.mediumSolved || 0;
-        hard   = data.hardSolved   || 0;
-        total  = data.solvedProblem || (easy + medium + hard);
-        gotSolved = true;
-      }
-    }
-  } catch(e){ console.warn('LC solved API failed:', e.message); }
-
-  // ── Step 2: Fetch profile/ranking from /{username} ──
-  try {
-    const controller2 = new AbortController();
-    const timeoutId2 = setTimeout(()=>controller2.abort(), 10000);
-    const resp2 = await fetch(`${API_BASE}/${encodeURIComponent(username)}?_=${Date.now()}`, {
-      signal: controller2.signal,
-      cache: 'no-store'
-    });
-    clearTimeout(timeoutId2);
-    if(resp2.ok){
-      const data2 = await resp2.json();
-      if(data2 && !data2.errors){
-        ranking = data2.ranking || 0;
-        gotProfile = true;
-      }
-    }
-  } catch(e){ console.warn('LC profile API failed:', e.message); }
-
-  // If we got solved data, return success
-  if(gotSolved){
-    return {
-      easy, medium, hard, total,
-      rating, streak, ranking,
-      source: 'alfa-api'
-    };
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    console.warn('LeetCode sync failed:', error.message);
+    return null;
   }
-
-  // ── Step 3: Fallback — LeetCode GraphQL via CORS proxy ──
-  try {
-    const graphqlBody = JSON.stringify({
-      query: `query userPublicProfile($username: String!) {
-        matchedUser(username: $username) {
-          username
-          profile { ranking }
-          submitStatsGlobal {
-            acSubmissionNum { difficulty count }
-          }
-        }
-      }`,
-      variables: { username }
-    });
-
-    // Try multiple CORS proxies
-    const proxies = [
-      {
-        url: 'https://corsproxy.io/?' + encodeURIComponent('https://leetcode.com/graphql'),
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: graphqlBody
-      },
-      {
-        url: 'https://api.codetabs.com/v1/proxy?quest=https://leetcode.com/graphql',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: graphqlBody
-      }
-    ];
-
-    for(const proxy of proxies){
-      try {
-        const controller3 = new AbortController();
-        const timeoutId3 = setTimeout(()=>controller3.abort(), 12000);
-        const resp3 = await fetch(proxy.url, {
-          method: proxy.method,
-          headers: proxy.headers,
-          body: proxy.body,
-          signal: controller3.signal
-        });
-        clearTimeout(timeoutId3);
-        if(resp3.ok){
-          const text = await resp3.text();
-          const data3 = JSON.parse(text);
-          const user = data3?.data?.matchedUser;
-          if(user){
-            const stats = user.submitStatsGlobal?.acSubmissionNum || [];
-            easy   = stats.find(s=>s.difficulty==='Easy')?.count   || 0;
-            medium = stats.find(s=>s.difficulty==='Medium')?.count || 0;
-            hard   = stats.find(s=>s.difficulty==='Hard')?.count   || 0;
-            total  = easy + medium + hard;
-            ranking = user.profile?.ranking || 0;
-            return {
-              easy, medium, hard, total,
-              rating: 0, streak: 0, ranking,
-              source: 'graphql-proxy'
-            };
-          }
-        }
-      } catch(e){ console.warn('Proxy failed:', proxy.url, e.message); }
-    }
-  } catch(e){ console.warn('GraphQL fallback failed:', e.message); }
-
-  return null; // all methods failed
 }
 
 /* ── Sync a single member's LeetCode stats from the API ── */
@@ -2405,8 +2295,15 @@ function lcFormHTML(editingMemberId){
 /* Extract username from LeetCode URL like https://leetcode.com/u/username/ or https://leetcode.com/username/ */
 function extractLeetCodeHandle(url){
   if(!url) return '';
-  const m = url.match(/leetcode\.com\/(?:u\/)?([a-zA-Z0-9_-]+)\/?$/);
-  return m ? m[1] : '';
+  const input = url.trim();
+  if (/^@?[a-z0-9_-]{1,50}$/i.test(input)) return input.replace(/^@/, '');
+  try {
+    const profile = new URL(input.includes('://') ? input : 'https://' + input);
+    if (!['leetcode.com', 'www.leetcode.com'].includes(profile.hostname)) return '';
+    return profile.pathname.match(/^\/(?:u\/)?([a-z0-9_-]{1,50})\/?$/i)?.[1] || '';
+  } catch {
+    return '';
+  }
 }
 
 function lcPopulateForm(memberId){
