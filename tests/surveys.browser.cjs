@@ -28,7 +28,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    const date=surveyToday();fixture.set('dailySurveys/'+date,{state:'active',date,title:'Daily college survey',url:'https://example.com',deadline:Date.now()+3600000,roster:members});
    reloadData=async()=>{};document.getElementById('setup-screen').style.display='none';showLogin();
  });
- await page.locator('#mlb-2').click();await page.locator('#login-code').fill('a'.repeat(32));await page.locator('#login-screen button').click();
+ await page.locator('#mlb-2').click();await page.locator('#login-code').fill('a'.repeat(32));await page.getByRole('button',{name:/^Sign In/}).click();
  await page.waitForFunction(()=>CU?.id===2&&!savedDevice().pending);
  await page.evaluate(()=>goTo('surveys'));await page.getByRole('heading',{name:'Member status'}).waitFor();
  assert.equal(await page.locator('.survey-table tbody tr').count(),3);
@@ -58,3 +58,4 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  console.log('Browser checks passed for enrollment, persistent binding, reset, Android bridge, survey roles, reminders, history, search and mobile layout.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

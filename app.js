@@ -393,16 +393,30 @@ function buildLoginGrid(){
   const bound=savedDevice();
   const locked=bound && !bound.pending;
   document.getElementById('login-code').parentElement.hidden=!!locked;
+  document.getElementById('login-search').value = '';
+  document.getElementById('login-search-field').hidden = !!locked;
+  document.getElementById('login-search-empty').hidden = true;
   grid.innerHTML = sortedLogin.filter(m=>!locked||String(m.id)===bound.member).map(m=>{
     const c=dc(m.dept);
     const displayRole=m.role==='team_leader'?'Member':ROLES[m.role];
-    return `<div class="member-login-btn" id="mlb-${m.id}" onclick="selectLoginMember(${m.id})">
+    return `<button type="button" class="member-login-btn" id="mlb-${m.id}" onclick="selectLoginMember(${m.id})">
       <div class="mlb-av" style="background:${c}1a;color:${c};border:1.5px solid ${c}40">${avInner(m)}</div>
       <div><div class="mlb-name">${m.name}</div><div class="mlb-role">${displayRole}</div></div>
-    </div>`;
+    </button>`;
   }).join('');
   document.getElementById('login-code').value='';
   document.getElementById('login-err').textContent='';
+}
+
+function filterLoginProfiles(query) {
+  const search = query.trim().toLowerCase();
+  let visible = 0;
+  for (const item of document.querySelectorAll('#login-member-grid .member-login-btn')) {
+    const member = members.find(m => item.id === 'mlb-' + m.id);
+    item.hidden = !member || ![member.name, member.roll].some(value => String(value ?? '').toLowerCase().includes(search));
+    if (!item.hidden) visible++;
+  }
+  document.getElementById('login-search-empty').hidden = visible > 0;
 }
 
 function selectLoginMember(id){
@@ -503,11 +517,19 @@ function buildNav(){
   ];
   if(CU.role==='captain'||hasElevatedAccess()) tabs.push({id:'admin',lbl:'Admin',icon:'⚙'});
 
-  // Desktop top nav
-  nav.innerHTML=tabs.map(t=>`<button class="tn" id="tn-${t.id}" onclick="goTo('${t.id}')">${t.icon} ${t.lbl}</button>`).join('');
+  const groups = [
+    ['Workspace', ['dash','surveys','tasks','announce']],
+    ['Progress', ['leetcode','reports','roadmap','aptitude','hackathon']],
+    ['Team', ['depts','profile','admin']]
+  ];
+  nav.innerHTML = groups.map(([label, ids]) => `<div class="nav-section">
+    <span class="nav-section-label">${label}</span>
+    ${ids.map(id => tabs.find(tab => tab.id === id)).filter(Boolean).map(tab =>
+      `<button class="tn" id="tn-${tab.id}" onclick="goTo('${tab.id}')"><span class="nav-symbol" aria-hidden="true">${tab.icon}</span>${tab.lbl}</button>`
+    ).join('')}
+  </div>`).join('');
 
-  // Mobile bottom bar — show 5 primary tabs max, rest in hamburger menu
-  const bottomTabs = tabs.slice(0,5);
+  const bottomTabs = ['dash','surveys','tasks','leetcode'].map(id => tabs.find(tab => tab.id === id));
   const mobileNav = document.getElementById('mobile-nav');
   mobileNav.innerHTML = bottomTabs.map(t=>`
     <button class="mn-btn" id="mn-${t.id}" onclick="goTo('${t.id}')">
