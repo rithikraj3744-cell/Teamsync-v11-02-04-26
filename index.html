@@ -7,6 +7,7 @@
   <title>TeamSync — College Group Manager</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="portal.css">
 
 <!-- ══════════ FIREBASE COMPAT SDK (v9 compat — works as normal script tags) ══════════ -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -54,8 +55,6 @@
             </select>
           </div>
           <div class="field"><label>Email</label><input id="cap-email" type="email" placeholder="captain@college.edu"></div>
-          <div class="field"><label>Set PIN (4 digits) *</label><input id="cap-pin" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
-          <div class="field full"><label>Confirm PIN *</label><input id="cap-pin2" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
         </div>
         <div class="login-err" id="stp1-err"></div>
         <div class="act">
@@ -82,8 +81,8 @@
       <div class="lbl" style="margin-bottom:9px">Team Members</div>
       <div class="member-grid" id="login-member-grid"></div>
       <div class="field" style="margin-bottom:12px">
-        <label>PIN</label>
-        <input id="login-pin" type="password" maxlength="4" placeholder="Enter 4-digit PIN" inputmode="numeric" style="width:100%;background:var(--s2);border:1px solid var(--b2);border-radius:var(--r8);color:var(--t1);font-family:var(--mono);font-size:1.3rem;padding:12px 16px;outline:none;text-align:center;letter-spacing:.4em;transition:all .2s" onkeydown="if(event.key==='Enter')doLogin()" onfocus="this.style.borderColor='var(--acc)';this.style.boxShadow='0 0 0 3px rgba(192,132,252,.12)'" onblur="this.style.borderColor='var(--b2)';this.style.boxShadow='none'">
+        <label for="login-code">Enrollment code from your team manager</label>
+        <input id="login-code" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')doLogin()"> 
       </div>
       <div class="login-err" id="login-err"></div>
       <button class="btn btn-p" style="width:100%;justify-content:center" onclick="doLogin()">Sign In →</button>
@@ -103,6 +102,7 @@
       <div class="tb-av" id="tb-av"></div>
       <span class="tb-uname" id="tb-uname"></span>
       <span class="tb-role-badge" id="tb-rbadge"></span>
+      <button id="survey-bell" class="survey-bell" aria-label="Survey notifications" aria-haspopup="dialog" onclick="openSurveyInbox()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="survey-bell-dot" hidden></span></button>
       <button id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
         <span class="tt-thumb" id="tt-icon">🌙</span>
       </button>
@@ -140,9 +140,14 @@
     <div class="screen" id="sc-dash">
       <div class="sh"><div class="sh-num">01</div><div class="sh-info"><h2>My Dashboard</h2><p>Your personal performance overview</p></div></div>
       <div id="dash-leave-banner"></div>
+      <div id="survey-dashboard"></div>
       <div id="dash-personal"></div>
     </div>
 
+    <section class="screen" id="sc-surveys" aria-labelledby="survey-heading">
+      <div class="sh"><div class="sh-info"><div class="survey-eyebrow">TEAM WORKSPACE / DAILY CHECK-IN</div><h2 id="survey-heading">Daily surveys</h2><p>A clear view of every member’s daily submission.</p></div></div>
+      <div id="survey-body" aria-live="polite"></div>
+    </section>
     <!-- ── MY PROFILE ── -->
     <div class="screen" id="sc-profile">
       <div class="sh"><div class="sh-num">09</div><div class="sh-info"><h2>My Profile</h2><p>Update your weekly progress &amp; goals</p></div></div>
@@ -214,6 +219,7 @@
       <div class="sh"><div class="sh-num">03</div><div class="sh-info"><h2>Daily Tasks</h2><p>Captain assigns tasks per problem statement — due by 8 PM next day</p></div></div>
       <div id="tasks-body"></div>
     </div>
+</div><!-- /main -->
 </div><!-- /app-shell -->
 
 <!-- MEMBER DETAIL MODAL -->
@@ -232,10 +238,20 @@
   </div>
 </div>
 
+<dialog id="survey-inbox" aria-labelledby="survey-inbox-heading">
+  <div class="inbox-heading"><h2 id="survey-inbox-heading">Survey notifications</h2><button class="btn btn-s btn-sm" onclick="document.getElementById('survey-inbox').close()">Close</button></div>
+  <p id="survey-inbox-status" role="status"></p>
+  <button id="inbox-view-survey" class="btn btn-p" hidden onclick="document.getElementById('survey-inbox').close();changeSurveyDate(surveyToday());goTo('surveys')">View today’s survey</button>
+</dialog>
 <!-- TOAST -->
 <div id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+<script src="notifications-config.js"></script>
 <script src="app.js"></script>
+<script src="device-login.js"></script>
+<script src="surveys.js"></script>
+<script src="survey-inbox.js"></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a243b7bfda59a908',t:'MTc4NTU3NTUxMQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f"}' crossorigin="anonymous"></script>
 </body>
 </html>

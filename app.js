@@ -104,9 +104,22 @@ function isNativeApp(){
 const NOTIFY_API = 'https://teamsyncv11.vercel.app/api/send-notification'; // ⚠ change if your proxy domain differs
 
 /* Ask permission + register device token. Call once after login. No-op on web. */
-async function initPushNotifications(){
+function androidSurveyPlugin(){ return window.Capacitor?.Plugins?.SurveyNotifications; }
+async function openAndroidReminder(){
+  const plugin = androidSurveyPlugin();
+  if(CU && plugin && (await plugin.consumeTap()).opened){ changeSurveyDate(surveyToday()); goTo('surveys'); }
+}
+window.addEventListener('teamSyncNotificationOpened', openAndroidReminder);
+async function initPushNotifications(showStatus=false){
   if(!isNativeApp() || !CU) return;
   try{
+    const surveyPlugin = androidSurveyPlugin();
+    if(surveyPlugin){
+      await openAndroidReminder();
+      await surveyPlugin.enable({member:String(CU.id),secret:savedDevice()?.secret});
+      if(showStatus) toast('Android survey reminders enabled.');
+      return;
+    }
     const P = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
     if(!P){ console.warn('PushNotifications plugin not found — did you npx cap sync?'); return; }
 
@@ -125,12 +138,13 @@ async function initPushNotifications(){
     });
     P.addListener('pushNotificationActionPerformed', (action) => {
       const data = (action.notification && action.notification.data) || {};
-      if(data.type === 'roadmap') goTo('roadmap');
+      if(data.type === 'survey'){ changeSurveyDate(surveyToday()); goTo('surveys'); }
+      else if(data.type === 'roadmap') goTo('roadmap');
       else if(data.type === 'message') goTo('announce');
     });
 
     await P.register();
-  }catch(e){ console.error('initPushNotifications failed', e); }
+  }catch(e){ toast(e.message || 'Could not enable Android notifications.','err'); }
 }
 
 /* Store this device's FCM token against the current user in Firestore */
@@ -140,7 +154,8 @@ async function saveFcmToken(token){
     await db().collection('fcmTokens').doc(String(CU.id)).set({
       uid: Number(CU.id), name: CU.name, token, updatedAt: nowStr()
     }, { merge:true });
-  }catch(e){ console.error('saveFcmToken failed', e); }
+    return true;
+  }catch(e){ console.error('saveFcmToken failed', e); return false; }
 }
 
 /* Ask the Vercel proxy to push a notification to one or more member ids.
@@ -322,21 +337,11 @@ async function init(){
 
   removeLoader();
 
-  // Restore session on refresh — sessionStorage survives refresh but clears on tab close
-  const savedId  = sessionStorage.getItem('tsync_uid');
-  const savedTab = sessionStorage.getItem('tsync_tab') || 'dash';
-  if(savedId){
-    const m = members.find(x => String(x.id) === String(savedId));
-    if(m){
-      CU = m;
-      document.getElementById('app-shell').style.display = 'block';
-      buildNav();
-      updateTopbarUser();
-      goTo(savedTab);
-      return;
-    }
+  try { if(await restoreDevice()) return; }
+  catch(e){
+    if(e.status===403 && !savedDevice()?.pending)clearRevokedDevice();
+    showLogin();document.getElementById('login-err').textContent=e.message;return;
   }
-
   showLogin();
 }
 
@@ -347,17 +352,13 @@ function setupCaptain(){
   const name  = v('cap-name');
   const roll  = v('cap-roll');
   const dept  = v('cap-dept');
-  const pin   = v('cap-pin');
-  const pin2  = v('cap-pin2');
   const err   = document.getElementById('stp1-err');
   err.textContent='';
   if(!name||!roll||!dept){err.textContent='Name, Roll No & Department are required.';return}
-  if(!pin||pin.length!==4){err.textContent='PIN must be exactly 4 digits.';return}
-  if(pin!==pin2){err.textContent='PINs do not match.';return}
   const cap = {
     id:Date.now(), name, roll, dept,
     year: v('cap-year'), role:'captain', email: v('cap-email'),
-    pin, dream:'', targetRole:'', dreamWhy:'',
+    dream:'', targetRole:'', dreamWhy:'',
     current:'', nextWeek:'', projects:'',
     skills:[], courses:[], teamImprove:'', updates:[],
     addedOn: today()
@@ -389,7 +390,10 @@ function buildLoginGrid(){
     const rb=b.role==='team_leader'?'member':b.role;
     return loginOrder.indexOf(ra)-loginOrder.indexOf(rb)||a.name.localeCompare(b.name);
   });
-  grid.innerHTML = sortedLogin.map(m=>{
+  const bound=savedDevice();
+  const locked=bound && !bound.pending;
+  document.getElementById('login-code').parentElement.hidden=!!locked;
+  grid.innerHTML = sortedLogin.filter(m=>!locked||String(m.id)===bound.member).map(m=>{
     const c=dc(m.dept);
     const displayRole=m.role==='team_leader'?'Member':ROLES[m.role];
     return `<div class="member-login-btn" id="mlb-${m.id}" onclick="selectLoginMember(${m.id})">
@@ -397,7 +401,7 @@ function buildLoginGrid(){
       <div><div class="mlb-name">${m.name}</div><div class="mlb-role">${displayRole}</div></div>
     </div>`;
   }).join('');
-  document.getElementById('login-pin').value='';
+  document.getElementById('login-code').value='';
   document.getElementById('login-err').textContent='';
 }
 
@@ -406,30 +410,20 @@ function selectLoginMember(id){
   document.querySelectorAll('.member-login-btn').forEach(b=>b.classList.remove('selected'));
   const el=document.getElementById('mlb-'+id);
   if(el) el.classList.add('selected');
-  document.getElementById('login-pin').focus();
+  document.getElementById('login-code').focus();
 }
 
 async function doLogin(){
   const err=document.getElementById('login-err');
   err.textContent='';
-  if(!selectedLoginId){err.textContent='Please select a member.';return}
-  const pin=document.getElementById('login-pin').value;
-  if(!pin){err.textContent='Enter your PIN.';return}
+  try {await enrollDevice();}
+  catch(e){if(e.status===403 && !savedDevice()?.pending){clearRevokedDevice();buildLoginGrid();}err.textContent=e.message;}
 
-  // Reload fresh data from Firestore on every login
-  await reloadData();
-
-  const m=members.find(x=>String(x.id)===String(selectedLoginId));
-  if(!m){err.textContent='Member not found.';return}
-  if(pin!==(m.pin||'1234')){err.textContent='Incorrect PIN.';return}
-  CU=m;
-  sessionStorage.setItem('tsync_uid', String(m.id));
-  sessionStorage.setItem('tsync_tab', 'dash');
-  document.getElementById('login-screen').style.display='none';
-  launchApp();
 }
 
 async function doLogout(){
+  clearInterval(deviceCheckTimer);
+  if(androidSurveyPlugin()) await androidSurveyPlugin().disable();
   CU=null;
   stopLiveSync();
   sessionStorage.removeItem('tsync_uid');
@@ -442,14 +436,17 @@ async function doLogout(){
 /* ════════════════════════════════════════════════════════════
    APP LAUNCH
 ════════════════════════════════════════════════════════════ */
-function launchApp(){
+function launchApp(initialTab = 'dash'){
+  clearInterval(deviceCheckTimer);deviceCheckTimer=setInterval(checkCurrentDevice,60000);
   document.getElementById('app-shell').style.display='block';
   buildNav();
   updateTopbarUser();
-  goTo('dash');
+  goTo(initialTab);
   initPushNotifications();
   startMessagesLiveSync();
   startRoadmapsLiveSync();
+  startSurveySync();
+  startSurveyInbox();
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -483,6 +480,8 @@ function startRoadmapsLiveSync(){
 }
 
 function stopLiveSync(){
+  stopSurveyInbox();
+  stopSurveySync();
   if(_msgUnsub){ _msgUnsub(); _msgUnsub=null; }
   if(_rmUnsub){ _rmUnsub(); _rmUnsub=null; }
 }
@@ -490,7 +489,8 @@ function stopLiveSync(){
 function buildNav(){
   const nav=document.getElementById('tb-nav');
   const tabs=[
-    {id:'dash',     lbl:'Dashboard',  icon:'🏠'},
+    {id:'dash',     lbl:'Dashboard',  icon:'◫'},
+    {id:'surveys', lbl:'Surveys', icon:'▤'},
     {id:'announce', lbl:'Team Chat',  icon:'📢'},
     {id:'tasks',    lbl:'Daily Tasks', icon:'✅'},
     {id:'leetcode', lbl:'LeetCode',   icon:'💻'},
@@ -600,7 +600,7 @@ function goTo(id){
   closeMobileMenu();
   window.scrollTo({top:0,behavior:'smooth'});
   const renders={
-    dash:renderDash, profile:renderProfile,
+    dash:renderDash, surveys:renderSurveys, profile:renderProfile,
     announce:renderAnnounce, reports:renderReports,
     roadmap:renderRoadmap, depts:renderDepts, hackathon:renderHackathons, leetcode:renderLeetCode, admin:renderAdmin, tasks:renderTasks,
     aptitude:renderAptitude
@@ -613,6 +613,7 @@ function goTo(id){
 ════════════════════════════════════════════════════════════ */
 function renderDash(){
   if(!CU)return;
+  renderSurveyDashboard();
 
   // Show leave status banner on dashboard
   const dashBannerEl = document.getElementById('dash-leave-banner');
@@ -1033,13 +1034,7 @@ function renderProfile(){
       <button class="btn btn-s btn-sm" onclick="addPCourse()">+ Add Course</button>
     </div>
 
-    <div class="card"><div class="ct"><span class="cd" style="background:var(--acc3)"></span>Change PIN</div>
-      <div class="fg">
-        <div class="field"><label>New PIN (4 digits)</label><input id="p-pin" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
-        <div class="field"><label>Confirm PIN</label><input id="p-pin2" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
-      </div>
-    </div>
-
+    ${enrollmentPanel()}
     <div class="act">
       <button class="btn btn-p" onclick="saveProfile()">💾 Save Update</button>
     </div>
@@ -1174,18 +1169,6 @@ async function saveProfile(){
   if(idx===-1){toast('Member not found — please re-login','err');return}
   const m = members[idx];
 
-  // PIN change — handle separately first
-  const np  = document.getElementById('p-pin').value.trim();
-  const np2 = document.getElementById('p-pin2').value.trim();
-  let pinChanged = false;
-  if(np){
-    if(np.length!==4){toast('PIN must be exactly 4 digits','err');return}
-    if(np!==np2){toast('PINs do not match','err');return}
-    m.pin = np;     // update in members array
-    CU.pin = np;    // update current session
-    pinChanged = true;
-  }
-
   // Update profile fields
   m.year        = v('p-year');
   m.email       = v('p-email');
@@ -1247,11 +1230,7 @@ async function saveProfile(){
     await syncSingleLeetCode(CU.id, true);
   }
 
-  if(pinChanged){
-    toast('✅ PIN changed & profile saved! Use your new PIN next time you log in.');
-  } else {
-    toast('✅ Profile saved!');
-  }
+  toast('Profile saved.');
   renderProfile();
 }
 
@@ -1705,7 +1684,7 @@ async function downloadReport(id){
   async function saveDirect(base64Data){
     const { Downloader } = window.Capacitor.Plugins;
     await Downloader.saveFile({ fileName, data: base64Data, mimeType: mime });
-    toast('Saved to Downloads: '+fileName);
+    toast('Saved '+fileName);
   }
 
   try{
@@ -3180,7 +3159,7 @@ function renderAdmin(){
   document.getElementById('admin-body').innerHTML=`
     ${leaveCardHTML}
     <div class="card"><div class="ct"><span class="cd" style="background:var(--acc4)"></span>Add New Member</div>
-      <div class="info-pill ip-warn" style="margin-bottom:14px">💡 New members get PIN <strong>1234</strong> by default. They can change it after logging in.</div>
+      <div class="info-pill ip-warn" style="margin-bottom:14px">💡 The team manager issues device enrollment codes in My Profile.</div>
       <div class="fg3">
         <div class="field"><label>Full Name *</label><input id="a-name" placeholder="Priya Rajan"></div>
         <div class="field"><label>Roll No *</label><input id="a-roll" placeholder="22CS046"></div>
@@ -3203,7 +3182,6 @@ function renderAdmin(){
           <select id="a-year"><option>1st Year</option><option>2nd Year</option><option selected>3rd Year</option><option>4th Year</option></select>
         </div>
         <div class="field"><label>Email</label><input id="a-email" type="email" placeholder="member@college.edu"></div>
-        <div class="field"><label>Custom PIN (optional)</label><input id="a-pin" type="password" maxlength="4" placeholder="1234" inputmode="numeric"></div>
         <div class="field"><label>Dream Company</label><input id="a-dream" placeholder="Google, TCS…"></div>
         <div class="field"><label>Target Role</label><input id="a-trole" placeholder="Software Engineer…"></div>
       </div>
@@ -3232,17 +3210,15 @@ async function adminAdd(){
   const name=v('a-name'), roll=v('a-roll'), dept=v('a-dept'), role=v('a-role');
   if(!name||!roll||!dept){toast('Name, Roll & Department required','err');return}
   if(members.find(m=>m.roll===roll)){toast('Roll No already exists','err');return}
-  const pinRaw=v('a-pin');
-  const pin=pinRaw&&pinRaw.length===4?pinRaw:'1234';
   const mem={
     id:Date.now(), name, roll, dept, year:v('a-year'), role, email:v('a-email'),
-    pin, dream:v('a-dream'), targetRole:v('a-trole'),
+    dream:v('a-dream'), targetRole:v('a-trole'),
     dreamWhy:'', current:'', nextWeek:'', projects:'',
     skills:[], courses:[], teamImprove:'', updates:[], addedOn:today()
   };
   await saveDoc('members', mem);
   members.push(mem);
-  toast(`${name} added! PIN: ${pin}`);
+  toast(`${name} added. Ask the team manager for an enrollment code.`);
   renderAdmin();
   buildLoginGrid();
 }
@@ -4755,12 +4731,12 @@ function toggleTheme(){
   try{
     const saved = localStorage.getItem('ts-theme');
     // Default is dark; only go light if explicitly saved as 'light'
-    if(saved === 'light'){
+    if(saved !== 'dark'){
       document.body.classList.add('light-mode');
       const icon = document.getElementById('tt-icon');
       if(icon) icon.textContent = '☀️';
     }
-    syncStatusBar(saved === 'light');
+    syncStatusBar(saved !== 'dark');
   } catch(e){}
 })();
 

@@ -1,0 +1,4 @@
+{
+  "crons": [{"path": "/api/survey-reminders", "schedule": "*/30 * * * *"}],
+  "functions": {"api/survey-reminders.js": {"maxDuration": 60}}
+}
