@@ -7,8 +7,8 @@ android {
         applicationId "in.teamsync.portal"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
-        versionName "1.10.4"
+        versionCode 17
+        versionName "1.10.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -31,6 +31,8 @@ repositories {
 }
 
 dependencies {
+    implementation platform('com.google.firebase:firebase-bom:34.6.0')
+    implementation 'com.google.firebase:firebase-messaging'
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
@@ -44,11 +46,16 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
+def servicesJSON = file('google-services.json')
+if (servicesJSON.exists()) {
+    def config = new groovy.json.JsonSlurper().parse(servicesJSON)
+    def registered = config.client?.any { it.client_info?.android_client_info?.package_name == 'in.teamsync.portal' }
+    if (config.project_info?.project_id != 'teamsync03-3d5fc' || !registered) {
+        throw new GradleException('TeamSync Firebase config must match project teamsync03-3d5fc and package in.teamsync.portal.')
     }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+    apply plugin: 'com.google.gms.google-services'
+} else if (providers.gradleProperty('teamsyncRequireFcm').isPresent()) {
+    throw new GradleException('Install the verified Android google-services.json before building a push-enabled TeamSync APK.')
+} else {
+    logger.warn('TeamSync Android has no google-services.json; this build uses polling fallback only.')
 }

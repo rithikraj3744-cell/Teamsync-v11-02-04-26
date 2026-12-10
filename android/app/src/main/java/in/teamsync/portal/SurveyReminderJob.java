@@ -1,120 +1,110 @@
 package in.teamsync.portal;
 
-import android.app.*;
-import android.app.job.*;
-import android.content.*;
-import android.net.Uri;
-import android.os.*;
+import android.app.NotificationManager;
+import android.app.job.JobParameters;
+import android.app.job.JobService;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
-import androidx.core.app.NotificationCompat;
-import java.io.*;
-import java.net.*;
-import java.text.SimpleDateFormat;
-import java.util.*;
-import org.json.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentHashMap;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-/** Reads the same two Firestore documents as the signed-in portal's inbox. */
 public class SurveyReminderJob extends JobService {
-    private static final String ROOT = "https://firestore.googleapis.com/v1/projects/teamsync03-3d5fc/databases/(default)/documents/";
-    private volatile Thread worker;
-    private static JSONObject read(String collection, String id) throws Exception {
-        HttpURLConnection c = (HttpURLConnection)new URL(ROOT+collection+"/"+Uri.encode(id)).openConnection();
+    private static final String ENDPOINT = "https://teamsyncv11.vercel.app/api/device-access";
+    private final ConcurrentHashMap<Integer, Thread> running = new ConcurrentHashMap<>();
+
+    @Override public boolean onStartJob(JobParameters params) {
+        Thread worker = new Thread(() -> {
+            try { check(params); }
+            catch (Exception e) {
+                if (!Thread.currentThread().isInterrupted()) Log.w("TeamSync", "Team activity check unavailable");
+            } finally {
+                Thread finished = Thread.currentThread();
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (running.remove(params.getJobId(), finished)) jobFinished(params, false);
+                });
+            }
+        });
+        running.put(params.getJobId(), worker);
+        worker.start();
+        return true;
+    }
+
+    @Override public boolean onStopJob(JobParameters params) {
+        Thread previous = running.remove(params.getJobId());
+        if (previous != null) previous.interrupt();
+        return !TeamNotificationDelivery.prefs(this).getString("member", "").isEmpty();
+    }
+
+    private boolean active(JobParameters params, String member, String secret) {
+        return running.get(params.getJobId()) == Thread.currentThread() &&
+            TeamNotificationDelivery.matches(this, member, secret);
+    }
+
+    private JSONObject activity(String member, String secret) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(ENDPOINT).openConnection();
         try {
-            c.setConnectTimeout(10000); c.setReadTimeout(10000); c.setUseCaches(false);
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(10000);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            JSONObject payload = new JSONObject().put("action", "activity").put("member", member)
+                .put("platform", "android").put("secret", secret);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+            }
             int status = c.getResponseCode();
-            if (status==404) return null;
-            if (status!=200) throw new IOException("Firestore HTTP "+status);
-            try (BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))) {
-                StringBuilder result=new StringBuilder(); String line;
-                while ((line=reader.readLine())!=null) result.append(line);
-                return new JSONObject(result.toString()).getJSONObject("fields");
+            if (status == 401 || status == 403) return null;
+            if (status != 200) throw new IOException("Team activity unavailable");
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                StringBuilder data = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) {
+                    data.append(line);
+                    if (data.length() > 262144) throw new IOException("Team activity response too large");
+                }
+                return new JSONObject(data.toString());
             }
         } finally { c.disconnect(); }
     }
-    @Override public boolean onStartJob(JobParameters params) {
-        worker = new Thread(() -> {
-            try { check(); } catch(Exception e) { Log.w("TeamSync","Survey check unavailable",e); }
-            new Handler(Looper.getMainLooper()).post(()->{ if (worker!=null && currentParams==params) {worker=null; jobFinished(params,false);} });
-        });
-        currentParams=params; worker.start(); return true;
-    }
-    private JobParameters currentParams;
-    @Override public boolean onStopJob(JobParameters params) {
-        Thread previous=worker; worker=null; currentParams=null;
-        if(previous!=null) previous.interrupt(); return true;
-    }
-    private boolean deviceAuthorized(String member, String secret) throws Exception {
-        if (secret.isEmpty()) return false;
-        HttpURLConnection c=(HttpURLConnection)new URL("https://teamsyncv11.vercel.app/api/device-access").openConnection();
-        try {
-            c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(10000); c.setReadTimeout(10000);
-            c.setRequestMethod("POST"); c.setDoOutput(true);
-            c.setRequestProperty("Content-Type","application/json");
-            JSONObject payload=new JSONObject().put("action","activity").put("member",member).put("platform","android").put("secret",secret);
-            try(OutputStream out=c.getOutputStream()){out.write(payload.toString().getBytes("UTF-8"));}
-            if(c.getResponseCode()!=200)return false;
-            try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
-                StringBuilder json=new StringBuilder();String line;
-                while((line=r.readLine())!=null)json.append(line);
-                deliverActivity(member,new JSONObject(json.toString()).optJSONArray("alerts"));
-            }
-            return true;
-        } finally {c.disconnect();}
-    }
-    private void deliverActivity(String member,JSONArray alerts) throws Exception {
-        SharedPreferences prefs=getSharedPreferences("survey",0);
-        NotificationManager manager=getSystemService(NotificationManager.class);
-        if(alerts==null || !manager.areNotificationsEnabled())return;
-        for(int i=0;i<alerts.length();i++){
-            if(Thread.currentThread()!=worker || !member.equals(prefs.getString("member","")))return;
-            JSONObject a=alerts.getJSONObject(i);
-            String key=a.getString("key");
-            if(prefs.contains("seen:"+key))continue;
-            boolean digest=key.startsWith("digest-");
-            String channel=digest?"team_digest":"team_priority";
-            if(Build.VERSION.SDK_INT>=26){
-                manager.createNotificationChannel(new NotificationChannel(channel,digest?"Daily team digest":"Assignments, mentions and deadlines",digest?NotificationManager.IMPORTANCE_LOW:NotificationManager.IMPORTANCE_DEFAULT));
-                if(manager.getNotificationChannel(channel).getImportance()==NotificationManager.IMPORTANCE_NONE)continue;
-            }
-            Intent open=new Intent(this,MainActivity.class).putExtra("teamScreen",a.getString("screen")).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent tap=PendingIntent.getActivity(this,key.hashCode(),open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            manager.notify(key,1,new NotificationCompat.Builder(this,channel).setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(a.getString("title")).setContentText(a.getString("body")).setContentIntent(tap).setAutoCancel(true).build());
-            prefs.edit().putLong("seen:"+key,System.currentTimeMillis()).apply();
+
+    private void check(JobParameters params) throws Exception {
+        SharedPreferences p = TeamNotificationDelivery.prefs(this);
+        String member = p.getString("member", "");
+        String secret = p.getString("secret", "");
+        if (!active(params, member, secret) || !TeamNotificationDelivery.allowed(this)) return;
+        TeamPush.refresh(this);
+        JSONObject result = activity(member, secret);
+        if (!active(params, member, secret) || result == null) return;
+        JSONArray alerts = result.optJSONArray("alerts");
+        for (int i = 0; alerts != null && i < alerts.length(); i++) {
+            if (!active(params, member, secret)) return;
+            JSONObject a = alerts.optJSONObject(i);
+            if (a == null) continue;
+            TeamNotificationDelivery.post(this, member, secret, a.optString("key"), a.optString("screen"),
+                a.optString("title"), a.optString("body"), 0);
         }
-        for(String key:prefs.getAll().keySet())if(key.startsWith("seen:") && System.currentTimeMillis()-prefs.getLong(key,0)>3*86400000L)prefs.edit().remove(key).apply();
-    }
-    private void check() throws Exception {
-        SharedPreferences prefs=getSharedPreferences("survey",0);
-        String member=prefs.getString("member", ""); if(member.isEmpty()) return;
-        if(!deviceAuthorized(member,prefs.getString("secret",""))) return;
-        SimpleDateFormat date=new SimpleDateFormat("yyyy-MM-dd",Locale.ROOT);
-        date.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata")); String day=date.format(new Date());
-        JSONObject survey=read("dailySurveys",day);
-        boolean pending=false;
-        if (survey!=null && "active".equals(survey.getJSONObject("state").optString("stringValue"))) {
-            JSONArray roster=survey.getJSONObject("roster").getJSONObject("arrayValue").optJSONArray("values");
-            for(int i=0; roster!=null && i<roster.length();i++) {
-                JSONObject id=roster.getJSONObject(i).getJSONObject("mapValue").getJSONObject("fields").getJSONObject("id");
-                if(member.equals(id.optString("stringValue",id.optString("integerValue")))) {
-                    JSONObject record=read("surveyCompletions",day+"_"+member);
-                    pending=record==null || !record.getJSONObject("completed").getBoolean("booleanValue"); break;
-                }
-            }
+        if (!active(params, member, secret) || !result.has("survey")) return;
+        JSONObject survey = result.optJSONObject("survey");
+        if (survey == null) {
+            getSystemService(NotificationManager.class).cancel(SurveyNotifications.JOB);
+            return;
         }
-        if(Thread.currentThread()!=worker || !member.equals(prefs.getString("member",""))) return;
-        NotificationManager nm=getSystemService(NotificationManager.class);
-        if(!pending) { nm.cancel(SurveyNotifications.JOB); return; }
-        if(!nm.areNotificationsEnabled()) return;
-        long now=System.currentTimeMillis();
-        if(day.equals(prefs.getString("day","")) && now-prefs.getLong("sent",0)<SurveyNotifications.INTERVAL) return;
-        Intent open=new Intent(this,MainActivity.class).setAction("in.teamsync.portal.SURVEY").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent tap=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification n=new NotificationCompat.Builder(this,SurveyNotifications.CHANNEL).setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("Daily survey reminder").setContentText("Your survey is pending. Open TeamSync to check in.")
-            .setContentIntent(tap).setAutoCancel(true).build();
-        nm.notify(SurveyNotifications.JOB,n);
-        prefs.edit().putString("day",day).putLong("sent",now).apply();
+        String day = survey.optString("date", "");
+        if (!day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) return;
+        TeamNotificationDelivery.post(this, member, secret, "survey-" + day, "surveys",
+            "Daily survey reminder", survey.optString("title", "Your survey") +
+            " is pending. Open TeamSync to check in.", SurveyNotifications.INTERVAL);
     }
 }

@@ -15,6 +15,8 @@ import com.getcapacitor.annotation.*;
 public class SurveyNotifications extends Plugin {
     static final String CHANNEL = "daily_surveys";
     static final int JOB = 3010;
+    private static final int IMMEDIATE_JOB = 3011;
+    private static final long POLL_INTERVAL = 15 * 60 * 1000L;
     static final long INTERVAL = 30 * 60 * 1000L;
 
     @PluginMethod public void setAppearance(PluginCall call) {
@@ -30,56 +32,102 @@ public class SurveyNotifications extends Plugin {
     }
     @PluginMethod public void enable(PluginCall call) {
         String member = call.getString("member", "");
-        if (member.isEmpty()) { call.reject("Sign in to enable reminders."); return; }
+        String secret = call.getString("secret", "");
+        if (!member.matches("[0-9]{1,20}") || !secret.matches("\\w{64}")) {
+            call.reject("Sign in to enable TeamSync notifications.");
+            return;
+        }
         Context ctx = getContext();
-        if (!member.equals(ctx.getSharedPreferences("survey", 0).getString("member", ""))) clear(ctx);
-        ctx.getSharedPreferences("survey", 0).edit().putString("member", member).putString("secret",call.getString("secret","")).apply();
+        synchronized (TeamNotificationDelivery.class) {
+            android.content.SharedPreferences p = TeamNotificationDelivery.prefs(ctx);
+            if (!member.equals(p.getString("member", "")) || !secret.equals(p.getString("secret", ""))) clear(ctx);
+            p.edit().putString("member", member).putString("secret", secret).apply();
+        }
+        TeamNotificationDelivery.channels(ctx);
         if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notify") != PermissionState.GRANTED) {
             requestPermissionForAlias("notify", call, "schedule");
         } else schedule(call);
     }
+
     @PermissionCallback private void schedule(PluginCall call) {
         Context ctx = getContext();
-        if (!call.getString("member", "").equals(ctx.getSharedPreferences("survey",0).getString("member",""))) {
-            call.reject("Member changed."); return;
+        if (!TeamNotificationDelivery.matches(ctx, call.getString("member", ""), call.getString("secret", ""))) {
+            call.reject("Member changed.");
+            return;
         }
-        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Daily survey reminders",NotificationManager.IMPORTANCE_DEFAULT));
-            if (nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE) {
-                call.reject("Enable Daily survey reminders in Android notification settings."); return;
-            }
+        if (!TeamNotificationDelivery.allowed(ctx) ||
+            (Build.VERSION.SDK_INT >= 33 && getPermissionState("notify") != PermissionState.GRANTED)) {
+            call.reject("Allow TeamSync notifications in Android settings.");
+            return;
         }
-        if (!nm.areNotificationsEnabled()) { call.reject("Allow TeamSync notifications in Android settings."); return; }
+        TeamPush.refresh(ctx);
         JobScheduler jobs = ctx.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(JOB)==null) {
-            JobInfo job = new JobInfo.Builder(JOB,new ComponentName(ctx,SurveyReminderJob.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(INTERVAL).setPersisted(true).build();
-            try {
-                if (jobs.schedule(job) != JobScheduler.RESULT_SUCCESS) {
-                    call.reject("Android could not schedule reminders.");
-                    return;
-                }
-            } catch (SecurityException e) {
-                call.reject("Android denied reminder scheduling.", e);
-                return;
-            }
+        JobInfo pending = jobs.getPendingJob(JOB);
+        boolean fallback = pending != null && pending.getIntervalMillis() == POLL_INTERVAL;
+        if (!fallback) {
+            JobInfo job = new JobInfo.Builder(JOB, new ComponentName(ctx, SurveyReminderJob.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(POLL_INTERVAL).setPersisted(true).build();
+            try { fallback = jobs.schedule(job) == JobScheduler.RESULT_SUCCESS; }
+            catch (SecurityException ignored) { /* FCM can still operate independently. */ }
         }
+        scheduleImmediate(ctx);
+        if (!fallback && !TeamPush.available(ctx)) {
+            call.reject("Android could not enable TeamSync notifications.");
+            return;
+        }
+        call.resolve(new JSObject().put("pollingScheduled", fallback).put("nativePushConfigured", TeamPush.available(ctx)));
+    }
+
+    static void scheduleImmediate(Context ctx) {
+        android.content.SharedPreferences p = TeamNotificationDelivery.prefs(ctx);
+        if (p.getString("member", "").isEmpty() || !TeamNotificationDelivery.allowed(ctx)) return;
+        JobScheduler jobs = ctx.getSystemService(JobScheduler.class);
+        long now = System.currentTimeMillis();
+        synchronized (TeamNotificationDelivery.class) {
+            if (now - p.getLong("lastImmediatePoll", 0) < 60000 ||
+                jobs.getPendingJob(IMMEDIATE_JOB) != null || p.getString("member", "").isEmpty()) return;
+            JobInfo job = new JobInfo.Builder(IMMEDIATE_JOB, new ComponentName(ctx, SurveyReminderJob.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(0).build();
+            try {
+                if (jobs.schedule(job) == JobScheduler.RESULT_SUCCESS) p.edit().putLong("lastImmediatePoll", now).apply();
+            } catch (RuntimeException ignored) { /* Periodic fallback and FCM remain active. */ }
+        }
+    }
+
+    @Override protected void handleOnResume() {
+        super.handleOnResume();
+        TeamPush.refresh(getContext());
+        scheduleImmediate(getContext());
+    }
+
+    private static void clear(Context ctx) {
+        synchronized (TeamNotificationDelivery.class) {
+            android.content.SharedPreferences p = TeamNotificationDelivery.prefs(ctx);
+            TeamPush.unregister(ctx, p);
+            p.edit().clear().apply();
+            JobScheduler jobs = ctx.getSystemService(JobScheduler.class);
+            jobs.cancel(JOB);
+            jobs.cancel(IMMEDIATE_JOB);
+            ctx.getSystemService(NotificationManager.class).cancelAll();
+        }
+    }
+
+    @PluginMethod public void consumeTap(PluginCall call) {
+        android.content.Intent intent = getActivity().getIntent();
+        String action = intent.getAction();
+        String screen = TeamNotificationDelivery.screen(intent.getStringExtra("teamScreen"));
+        boolean opened = "in.teamsync.portal.SURVEY".equals(action);
+        intent.removeExtra("teamScreen");
+        if (opened || "in.teamsync.portal.TEAM_NOTIFICATION".equals(action)) {
+            intent.setAction(android.content.Intent.ACTION_MAIN);
+            intent.setData(null);
+        }
+        call.resolve(new JSObject().put("opened", opened).put("screen", screen));
+    }
+
+    @PluginMethod public void disable(PluginCall call) { clear(getContext()); call.resolve(); }
+    @PluginMethod public void dismiss(PluginCall call) {
+        getContext().getSystemService(NotificationManager.class).cancel(JOB);
         call.resolve();
     }
-    private static void clear(Context ctx) {
-        ctx.getSharedPreferences("survey",0).edit().clear().apply();
-        ctx.getSystemService(JobScheduler.class).cancel(JOB);
-        ctx.getSystemService(NotificationManager.class).cancelAll();
-    }
-    @PluginMethod public void consumeTap(PluginCall call) {
-        android.content.Intent intent=getActivity().getIntent();
-        String screen=intent.getStringExtra("teamScreen");
-        boolean opened="in.teamsync.portal.SURVEY".equals(intent.getAction());
-        intent.removeExtra("teamScreen");
-        if(opened) intent.setAction(android.content.Intent.ACTION_MAIN);
-        call.resolve(new JSObject().put("opened",opened).put("screen",screen));
-    }
-    @PluginMethod public void disable(PluginCall call) { clear(getContext()); call.resolve(); }
-    @PluginMethod public void dismiss(PluginCall call) { getContext().getSystemService(NotificationManager.class).cancel(JOB); call.resolve(); }
 }
