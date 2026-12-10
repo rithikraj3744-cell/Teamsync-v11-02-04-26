@@ -33,7 +33,9 @@ function renderSurveyDashboard(){
   const el=document.getElementById('survey-dashboard');if(!el||!CU)return;
   const today=surveyDay===surveyToday();
   const count=surveyRoster().filter(m=>surveyRecord(m.id)).length;
-  el.innerHTML=`<div class="survey-dash-callout"><div><span class="survey-eyebrow">DAILY CHECK-IN</span><h3>${today&&surveyReady&&surveyCurrent&&surveyCurrent.state!=='none'?`${count} of ${surveyRoster().length} members reported completion`:"Keep your team’s surveys on track"}</h3><p>Check the college survey, report your submission, and follow team progress.</p></div><button class="btn btn-p" onclick="changeSurveyDate(surveyToday());goTo('surveys')">View today’s survey →</button></div>`;
+  const status=!today||!surveyReady?'View today’s status':surveyCurrent?.state==='active'?`${count} of ${surveyRoster().length} members confirmed`:surveyCurrent?.state==='none'?'No college survey today':'No survey published yet';
+  el.innerHTML=`<div class="pd-card overview-survey"><div><h4>Daily survey</h4><p>${status}</p></div><button class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday());goTo('surveys')" aria-label="Open today’s survey">Open survey</button></div>`;
+
 }
 function renderSurveys(){
   const el=document.getElementById('survey-body');if(!el||!CU)return;

@@ -643,8 +643,6 @@ function goTo(id){
 ════════════════════════════════════════════════════════════ */
 function renderDash(){
   if(!CU)return;
-  renderSurveyDashboard();
-
   // Show leave status banner on dashboard
   const dashBannerEl = document.getElementById('dash-leave-banner');
   if(dashBannerEl){
@@ -669,6 +667,7 @@ function renderDash(){
   }
 
   document.getElementById('dash-personal').innerHTML = personalDashboardHTML(CU.id);
+  renderSurveyDashboard();
 }
 
 /* Builds the full personal-dashboard markup for a given member — used both
@@ -962,10 +961,22 @@ function personalDashboardHTML(memberId){
     </div>`).join('') : `<div class="pd-empty">No announcements yet.</div>`}
   </div>`;
 
-  return `<div class="pd-wrap">
-    <div class="pd-col">${profileCard}${gaugeCard}${donutCard}${leetcodeSnapshotCard}</div>
-    <div class="pd-col">${activityChartCard}${teamPulseCard}${perfCard}${skillsCard}${tasksCard}${announceCard}</div>
-  </div>`;
+  const pending = myAllTasks.filter(t=>['pending','overdue_pending'].includes(t.status)).length;
+  const waiting = myAllTasks.filter(t=>t.status==='submitted').length;
+  const date=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',day:'numeric',month:'long'}).format(new Date());
+  return `<header class="overview-heading"><div><p>${date}</p><h2>My dashboard</h2></div>
+    <button class="overview-identity" onclick="goTo('profile')" aria-label="Open my profile"><span class="overview-avatar">${avInner(m)}</span><span><strong>${escHTML(m.name)}</strong><small>${escHTML(ROLES[m.role]||'Member')}</small></span></button></header>
+    <div class="overview-counts">${[[pending,'Open tasks','tasks'],[waiting,'Awaiting verification','tasks'],[perf.overall.verified,'Verified tasks','tasks'],[lcEntry?lcTotal:'—','LeetCode solved','leetcode']].map(([value,label,screen])=>`<button onclick="goTo('${screen}')"><strong>${value}</strong><span>${label}</span></button>`).join('')}</div>
+    <nav class="overview-switch" aria-label="Dashboard sections">${['Overview','Progress','Member details'].map((label,i)=>`<button aria-pressed="${i===0}" onclick="selectDashboardSection(${i})">${label}</button>`).join('')}</nav>
+    <section class="overview-panel overview-columns" data-dashboard-panel><div class="overview-stack">${tasksCard}${announceCard}</div><div class="overview-stack"><div id="survey-dashboard"></div>${teamPulseCard}</div></section>
+    <section class="overview-panel overview-columns" data-dashboard-panel hidden><div class="overview-stack">${activityChartCard}${perfCard}${leetcodeSnapshotCard}</div><div class="overview-stack">${gaugeCard}${donutCard}</div></section>
+    <section class="overview-panel overview-columns" data-dashboard-panel hidden><div class="overview-stack">${profileCard}</div><div class="overview-stack">${skillsCard}</div></section>`;
+}
+
+function selectDashboardSection(index){
+  document.querySelectorAll('#sc-dash [data-dashboard-panel]').forEach((panel,i)=>panel.hidden=i!==index);
+  document.querySelectorAll('#sc-dash .overview-switch button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+
 }
 
 function mrHTML(m,showDelete){
