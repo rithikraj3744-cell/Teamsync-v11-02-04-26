@@ -629,8 +629,8 @@ input[type=file]::file-selector-button:hover{background:var(--s4);border-color:v
 
 .lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:4px}
 .lc-card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:20px;transition:all .2s;position:relative;overflow:hidden}
-.lc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#f89f1b,#e8c547)}
-.lc-card:hover{border-color:var(--b3);box-shadow:0 4px 20px rgba(248,159,27,.1);transform:translateY(-2px)}
+.lc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.lc-card:hover{border-color:var(--b3);box-shadow:0 4px 20px color-mix(in srgb,var(--acc) 10%,transparent);transform:translateY(-2px)}
 .lc-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .lc-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;flex-shrink:0}
 .lc-name{font-weight:700;font-size:.9rem}
@@ -639,57 +639,57 @@ input[type=file]::file-selector-button:hover{background:var(--s4);border-color:v
 .lc-stat{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r8);padding:10px 8px;text-align:center}
 .lc-stat-num{font-size:1.3rem;font-weight:900;font-family:var(--mono);line-height:1}
 .lc-stat-lbl{font-size:.6rem;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-top:3px;font-weight:600}
-.lc-easy{color:#00b8a3}.lc-medium{color:#f89f1b}.lc-hard{color:#ff375f}
+.lc-easy{color:var(--acc2)}.lc-medium{color:var(--acc)}.lc-hard{color:var(--acc3)}
 .lc-total{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:var(--t2);padding:8px 10px;background:var(--s2);border-radius:var(--r8);border:1px solid var(--b1);margin-bottom:10px}
 .lc-total-num{font-size:1.1rem;font-weight:800;font-family:var(--mono);color:var(--acc)}
 
 /* ── LeetCode summary stat cards — colored labels ── */
-.lc-stat-lbl.lbl-easy{color:#00b8a3!important}
-.lc-stat-lbl.lbl-medium{color:#f89f1b!important}
-.lc-stat-lbl.lbl-hard{color:#ff375f!important}
+.lc-stat-lbl.lbl-easy{color:var(--acc2)!important}
+.lc-stat-lbl.lbl-medium{color:var(--acc)!important}
+.lc-stat-lbl.lbl-hard{color:var(--acc3)!important}
 
 /* ── LeetCode summary sc-lbl color overrides ── */
-.sc.lc-sc-easy .sc-lbl{color:#00b8a3!important}
-.sc.lc-sc-medium .sc-lbl{color:#f89f1b!important}
-.sc.lc-sc-hard .sc-lbl{color:#ff375f!important}
-.sc.lc-sc-easy{border-color:rgba(0,184,163,.18)}
-.sc.lc-sc-medium{border-color:rgba(248,159,27,.18)}
-.sc.lc-sc-hard{border-color:rgba(255,55,95,.18)}
-.sc.lc-sc-easy:hover{border-color:rgba(0,184,163,.5);box-shadow:0 8px 28px rgba(0,184,163,.12)}
-.sc.lc-sc-medium:hover{border-color:rgba(248,159,27,.5);box-shadow:0 8px 28px rgba(248,159,27,.12)}
-.sc.lc-sc-hard:hover{border-color:rgba(255,55,95,.5);box-shadow:0 8px 28px rgba(255,55,95,.12)}
-.sc.lc-sc-easy:hover .sc-num{color:#00b8a3}
-.sc.lc-sc-medium:hover .sc-num{color:#f89f1b}
-.sc.lc-sc-hard:hover .sc-num{color:#ff375f}
+.sc.lc-sc-easy .sc-lbl{color:var(--acc2)!important}
+.sc.lc-sc-medium .sc-lbl{color:var(--acc)!important}
+.sc.lc-sc-hard .sc-lbl{color:var(--acc3)!important}
+.sc.lc-sc-easy{border-color:color-mix(in srgb,var(--acc2) 18%,transparent)}
+.sc.lc-sc-medium{border-color:color-mix(in srgb,var(--acc) 18%,transparent)}
+.sc.lc-sc-hard{border-color:color-mix(in srgb,var(--acc3) 18%,transparent)}
+.sc.lc-sc-easy:hover{border-color:color-mix(in srgb,var(--acc2) 50%,transparent);box-shadow:0 8px 28px color-mix(in srgb,var(--acc2) 12%,transparent)}
+.sc.lc-sc-medium:hover{border-color:color-mix(in srgb,var(--acc) 50%,transparent);box-shadow:0 8px 28px color-mix(in srgb,var(--acc) 12%,transparent)}
+.sc.lc-sc-hard:hover{border-color:color-mix(in srgb,var(--acc3) 50%,transparent);box-shadow:0 8px 28px color-mix(in srgb,var(--acc3) 12%,transparent)}
+.sc.lc-sc-easy:hover .sc-num{color:var(--acc2)}
+.sc.lc-sc-medium:hover .sc-num{color:var(--acc)}
+.sc.lc-sc-hard:hover .sc-num{color:var(--acc3)}
 
 /* ── Add to Summary Button ── */
 .btn-lc-save{
-  background:linear-gradient(135deg,#f89f1b,#e8c547);
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
   color:#060810;font-weight:800;
   border:none;
-  box-shadow:0 4px 20px rgba(248,159,27,.35);
+  box-shadow:0 4px 20px color-mix(in srgb,var(--acc) 35%,transparent);
   transition:box-shadow .3s,transform .2s;
 }
 .btn-lc-save:hover{
   transform:translateY(-2px);
-  box-shadow:0 8px 32px rgba(248,159,27,.55);
+  box-shadow:0 8px 32px color-mix(in srgb,var(--acc) 55%,transparent);
 }
 .btn-lc-save:active{transform:scale(.97)}
 /* Save baseline btn same style */
 .btn-lc-baseline{
-  background:linear-gradient(135deg,#f89f1b,#e8c547);color:#060810;font-weight:700;border:none;
-  box-shadow:0 4px 18px rgba(248,159,27,.3);
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#060810;font-weight:700;border:none;
+  box-shadow:0 4px 18px color-mix(in srgb,var(--acc) 30%,transparent);
   transition:box-shadow .2s,transform .2s;
 }
-.btn-lc-baseline:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(248,159,27,.5)}
+.btn-lc-baseline:hover{transform:translateY(-2px);box-shadow:0 6px 24px color-mix(in srgb,var(--acc) 50%,transparent)}
 .lc-streak{font-size:.75rem;color:var(--acc4);font-weight:600;display:flex;align-items:center;gap:4px}
 .lc-updated{font-size:.65rem;color:var(--t4);font-family:var(--mono)}
 .lc-actions{display:flex;gap:7px;margin-top:12px}
-.lc-rank-badge{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(248,159,27,.1);color:#f89f1b;border:1px solid rgba(248,159,27,.22)}
+.lc-rank-badge{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 22%,transparent)}
 .lc-section-lbl{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--t3);margin:22px 0 12px;display:flex;align-items:center;gap:8px}
 .lc-section-lbl::after{content:'';flex:1;height:1px;background:var(--b1)}
 .lc-progress-bar{height:5px;background:var(--s3);border-radius:99px;overflow:hidden;margin-top:8px}
-.lc-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#f89f1b,#e8c547);transition:width .5s ease}
+.lc-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s ease}
 .lc-no-entry{opacity:.55;font-size:.8rem;color:var(--t3);text-align:center;padding:12px 0}
 
 /* ══════════════════ DAILY TASKS ══════════════════ */

@@ -16,6 +16,10 @@
     {
       "src": "*.js",
       "use": "@vercel/static"
+    },
+    {
+      "src": "teamsync-icon.png",
+      "use": "@vercel/static"
     }
   ],
   "routes": [

@@ -215,3 +215,31 @@ body .chat-stream .msgcard{margin:0;padding:18px 20px;border:0;border-radius:0;b
  .chat-layout{gap:14px}.chat-stream .msgcard{padding:14px}.chat-stream .icon-btn{min-height:40px}
 }
 @media(prefers-reduced-motion:no-preference){.screen.active{animation:enter-screen .18s ease-out}@keyframes enter-screen{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}}
+/* Shared brand surfaces and button states for every workspace. */
+:root,body:not(.light-mode){
+ --bg:#11101a;--s1:#1a1928;--s2:#242336;--s3:#302e47;--s4:#413d5c;
+ --b1:#373548;--b2:#504d66;--b3:#77738f;--t1:#f4f2fa;--t2:#d7d4e6;--t3:#b6b2c9;--t4:#aaa6bc;
+ --acc:#cabeff;--acc2:#b3c3ff;--acc3:#e2b9ed;--on-accent:#221d39;--danger-text:#ffb7bd
+}
+body.light-mode{
+ --bg:#f5f4f9;--s1:#fff;--s2:#f5f3fa;--s3:#ede9f8;--s4:#e1dcf2;
+ --b1:#dedbe8;--b2:#c3bed2;--b3:#918ba6;--t1:#242136;--t2:#443f55;--t3:#605b71;--t4:#6c667b;
+ --acc:#57458b;--acc2:#405889;--acc3:#774b83;--on-accent:#fff;--danger-text:#9e303e
+}
+body button:where(:not(#theme-toggle)),body .btn{
+ background-color:var(--s2)!important;background-image:none!important;color:var(--t2)!important;border-color:var(--b1)!important;box-shadow:none!important
+}
+body button:is(.btn-p,.btn-lc-save,.btn-lc-baseline,.btn-acc5,.btn-acc2),body .btn.btn-p{
+ background:var(--acc)!important;color:var(--on-accent)!important;border-color:var(--acc)!important
+}
+body button:is(.active,.selected,[aria-pressed=true],[aria-selected=true]),body #mobile-nav button.active{
+ background:var(--s3)!important;color:var(--acc)!important;border-color:var(--acc)!important
+}
+body button:is(.btn-d,[title=Delete]){color:var(--danger-text)!important}
+body button:not(#theme-toggle):not(:disabled):hover{outline:1px solid var(--b3);outline-offset:-1px}
+body button:focus-visible{outline:3px solid var(--acc2)!important;outline-offset:2px}
+body button:disabled{opacity:.55;cursor:not-allowed}
+#theme-toggle{background:var(--s3)!important;border-color:var(--b2)!important}
+#theme-toggle .tt-thumb{background:var(--acc)!important;color:var(--on-accent)!important}
+.lc-av{background:var(--s3)!important;color:var(--acc)!important;border-color:var(--b2)!important}
+.lc-streak{color:var(--acc2)}

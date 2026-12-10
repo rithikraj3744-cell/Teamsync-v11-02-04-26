@@ -1035,7 +1035,7 @@ function renderProfile(){
         <div class="field"><label>🔵 LinkedIn URL</label><input id="p-linkedin" type="url" value="${m.linkedin||''}" placeholder="https://linkedin.com/in/yourname"></div>
         <div class="field"><label>⚫ GitHub URL</label><input id="p-github" type="url" value="${m.github||''}" placeholder="https://github.com/yourname"></div>
         <div class="field"><label>🌐 Portfolio URL</label><input id="p-portfolio" type="url" value="${m.portfolio||''}" placeholder="https://yourportfolio.com"></div>
-        <div class="field full"><label>🟡 LeetCode Profile URL</label><input id="p-leetcode-url" type="url" value="${m.leetcodeUrl||''}" placeholder="https://leetcode.com/yourname"></div>
+        <div class="field full"><label>LeetCode Profile URL</label><input id="p-leetcode-url" type="url" value="${m.leetcodeUrl||''}" placeholder="https://leetcode.com/yourname"></div>
       </div>
     </div>
 
@@ -1943,7 +1943,7 @@ function openMemberDetail(id){
   const lcLastSync=lcEntry&&lcEntry.lastSynced?new Date(lcEntry.lastSynced).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   const lcHTML=lcEntry
     ?`<p style="font-size:.86rem;color:var(--t2)"><strong style="color:var(--t1)">${lcTotal}</strong> solved — <span class="lc-easy">${lcEntry.easy||0} Easy</span> · <span class="lc-medium">${lcEntry.medium||0} Medium</span> · <span class="lc-hard">${lcEntry.hard||0} Hard</span></p>
-      ${lcEntry.handle?`<p style="font-size:.75rem;color:var(--t3);margin-top:4px">🤖 <a href="https://leetcode.com/u/${escHTML(lcEntry.handle)}/" target="_blank" rel="noopener" style="color:#f89f1b">@${escHTML(lcEntry.handle)}</a>${lcEntry.streak?` · 🔥 ${lcEntry.streak}-day streak`:''}${lcEntry.rating?` · ⚡ Rating ${lcEntry.rating}`:''}${lcLastSync?` · Synced ${lcLastSync}`:''}</p>`:''}`
+      ${lcEntry.handle?`<p style="font-size:.75rem;color:var(--t3);margin-top:4px">🤖 <a href="https://leetcode.com/u/${escHTML(lcEntry.handle)}/" target="_blank" rel="noopener" style="color:var(--acc)">@${escHTML(lcEntry.handle)}</a>${lcEntry.streak?` · 🔥 ${lcEntry.streak}-day streak`:''}${lcEntry.rating?` · ⚡ Rating ${lcEntry.rating}`:''}${lcLastSync?` · Synced ${lcLastSync}`:''}</p>`:''}`
     :'<p style="color:var(--t3);font-size:.83rem">No LeetCode handle set yet</p>';
 
   // ── Daily task history (read-only) ──
@@ -1983,13 +1983,13 @@ function openMemberDetail(id){
       ${m.linkedin?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.linkedin)}" style="background:rgba(10,102,194,.13);border:1px solid rgba(10,102,194,.3);color:#5b9bd5">🔵 LinkedIn</button>`:''}
       ${m.github?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.github)}" style="background:rgba(36,41,46,.08);border:1px solid rgba(36,41,46,.28);color:#24292e">⚫ GitHub</button>`:''}
       ${m.portfolio?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.portfolio)}" style="background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.25);color:#6ee7b7">🌐 Portfolio</button>`:''}
-      ${m.leetcodeUrl?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.leetcodeUrl)}" style="background:rgba(248,159,27,.1);border:1px solid rgba(248,159,27,.28);color:#f89f1b">🟡 LeetCode</button>`:''}
+      ${m.leetcodeUrl?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.leetcodeUrl)}" style="background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);color:var(--acc)">LeetCode</button>`:''}
     </div></div>`:''}
     <div class="ds"><h4>🌟 Dream Company</h4><p><strong>${m.dream||'—'}</strong>${m.targetRole?' → '+m.targetRole:''}</p>${m.dreamWhy?`<p style="margin-top:4px;color:var(--t3)">${m.dreamWhy}</p>`:''}</div>
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-laptop"></use></svg> Projects</h4>${projectsHTML}</div>
     <div class="ds"><h4>🛠 Skills</h4>${skillsHTML}</div>
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-book-open"></use></svg> Courses</h4>${coursesHTML}</div>
-    <div class="ds"><h4>🟡 LeetCode</h4>${lcHTML}</div>
+    <div class="ds"><h4>LeetCode</h4>${lcHTML}</div>
     ${performanceCardHTML(m.id)}
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Daily Task History</h4>${taskHistoryHTML}</div>
     ${showReports?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-file-text"></use></svg> Weekly Reports (${memberReports.length})</h4>${reportsHTML}</div>`:''}
@@ -2178,10 +2178,10 @@ function buildTopSolversBars(sortedMembers, max){
             <span style="width:20px;height:20px;border-radius:50%;background:${c}18;color:${c};display:inline-flex;align-items:center;justify-content:center;font-size:.62rem;overflow:hidden;flex-shrink:0">${i<3?medals[i]:avInner(x.mm)}</span>
             ${x.mm.name}
           </span>
-          <span style="font-weight:800;color:#f89f1b">${x.total}</span>
+          <span style="font-weight:800;color:var(--acc)">${x.total}</span>
         </div>
         <div style="height:9px;border-radius:99px;background:var(--s3);overflow:hidden">
-          <div style="height:100%;width:${pct}%;border-radius:99px;background:linear-gradient(90deg,#f89f1b,#fbbf24)"></div>
+          <div style="height:100%;width:${pct}%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))"></div>
         </div>
       </div>`;
     }).join('')}
@@ -2211,9 +2211,9 @@ function renderLeetCode(){
 
   let html = `
   <div class="card" style="margin-bottom:18px">
-    <div class="ct"><span class="cd" style="background:#f89f1b"></span>Team LeetCode Summary</div>
+    <div class="ct"><span class="cd" style="background:var(--acc)"></span>Team LeetCode Summary</div>
     <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">
-      <div class="sc"><div class="sc-num" style="color:#f89f1b">${totAll}</div><div class="sc-lbl">Total Solved</div></div>
+      <div class="sc"><div class="sc-num" style="color:var(--acc)">${totAll}</div><div class="sc-lbl">Total Solved</div></div>
       <div class="sc lc-sc-easy"><div class="sc-num lc-easy">${totEasy}</div><div class="sc-lbl">Easy</div></div>
       <div class="sc lc-sc-medium"><div class="sc-num lc-medium">${totMedium}</div><div class="sc-lbl">Medium</div></div>
       <div class="sc lc-sc-hard"><div class="sc-num lc-hard">${totHard}</div><div class="sc-lbl">Hard</div></div>
@@ -2221,12 +2221,12 @@ function renderLeetCode(){
   </div>
 
   <div class="card" style="margin-bottom:22px">
-    <div class="ct"><span class="cd" style="background:#f89f1b"></span><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"></use></svg> Top Solvers</div>
+    <div class="ct"><span class="cd" style="background:var(--acc)"></span><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"></use></svg> Top Solvers</div>
     ${buildTopSolversBars(sorted)}
   </div>
 
   <div class="card" style="margin-bottom:22px">
-    <div class="ct"><span class="cd" style="background:#f89f1b"></span>${lcEditId ? 'Edit LeetCode Handle' : 'LeetCode Setup'}</div>
+    <div class="ct"><span class="cd" style="background:var(--acc)"></span>${lcEditId ? 'Edit LeetCode Handle' : 'LeetCode Setup'}</div>
     <div id="lc-form-wrap">${lcFormHTML(lcEditId)}</div>
   </div>
 
@@ -2478,7 +2478,7 @@ function lcCardHTML(m, rank, canEditAll){
 
     <div class="lc-actions" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">
     ${canEdit && !entry ? `<button class="btn btn-s btn-xs" onclick="lcEditEntry(${m.id})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-plus"></use></svg> Add Handle</button>` : ''}
-    ${entry && canEdit ? `<button class="btn btn-xs" style="background:rgba(248,159,27,.1);color:#f89f1b;border:1px solid rgba(248,159,27,.25)" onclick="syncSingleLeetCode(${m.id}).then(()=>renderLeetCode())"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Sync</button>` : ''}
+    ${entry && canEdit ? `<button class="btn btn-xs" style="background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent)" onclick="syncSingleLeetCode(${m.id}).then(()=>renderLeetCode())"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Sync</button>` : ''}
     ${entry && canEdit ? `<button class="btn btn-s btn-xs" onclick="lcEditEntry(${m.id})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pencil"></use></svg> Edit</button>` : ''}
     ${entry && canEditAll ? `<button class="btn btn-d btn-xs" onclick="lcDeleteEntry(${m.id})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg></button>` : ''}
     </div>
