@@ -199,9 +199,9 @@ async function loadCol(col, orderField){
 }
 
 /* Load all collections at once */
-async function reloadData(){
+async function reloadData(confirmedMembers){
   [members, messages, reports, roadmaps, hackathons, leetcodeStats, dailyTasks, domains, aptitudeMaterials, aptitudeTests] = await Promise.all([
-    loadCol('members'),
+    confirmedMembers || loadCol('members'),
     loadCol('messages', 'time'),
     loadCol('reports',  'time'),
     loadCol('roadmaps'),
@@ -285,69 +285,61 @@ function persist(){}
 /* ════════════════════════════════════════════════════════════
    APP INIT — initialise Firebase then load from Firestore
 ════════════════════════════════════════════════════════════ */
+let captainSetupReady=false;
 async function init(){
-  // Initialise Firebase (guard against double-init)
-  if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-
-  // Hide all screens while loading
-  document.getElementById('setup-screen').style.display = 'none';
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('app-shell').style.display    = 'none';
-
-  // Show spinner while loading
-  const nlDiv = document.createElement('div');
-  nlDiv.id = 'net-loading';
-  nlDiv.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);gap:18px';
-  nlDiv.innerHTML = '<div style="width:44px;height:44px;border:3px solid var(--b2);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite"></div><div style="color:var(--t2);font-size:.88rem;font-weight:600">Connecting to TeamSync…</div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
-  document.body.appendChild(nlDiv);
-
-  function removeLoader(){ const el=document.getElementById('net-loading'); if(el)el.remove(); }
-  function showNetError(detail){
-    const el=document.getElementById('net-loading');
-    if(!el)return;
-    const detailHtml = detail ? `<div style="font-family:var(--mono,monospace);font-size:.68rem;color:#f87171;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:8px;padding:10px 12px;margin-bottom:20px;text-align:left;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow-y:auto">${detail.replace(/</g,'&lt;')}</div>` : '';
-    el.innerHTML='<div style="text-align:center;padding:32px 24px;max-width:360px"><div style="font-size:2.8rem;margin-bottom:16px">&#128225;</div><div style="font-size:1.1rem;font-weight:800;color:var(--t1);margin-bottom:8px">Connection Failed</div><div style="font-size:.84rem;color:var(--t3);line-height:1.65;margin-bottom:16px">Unable to reach the server. Please check your internet connection and try again.</div>'+detailHtml+'<button onclick="location.reload()" style="background:linear-gradient(135deg,var(--acc),var(--acc2));color:#07050f;border:none;border-radius:10px;padding:11px 28px;font-family:var(--font);font-size:.88rem;font-weight:700;cursor:pointer">Retry</button></div>';
+  const panel=document.getElementById('net-loading');
+  const title=document.getElementById('net-title'), detail=document.getElementById('net-detail');
+  const retry=document.getElementById('net-retry');
+  const setup=document.getElementById('setup-screen');
+  setup.style.display='none';
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-shell').style.display='none';
+  function connectionError(message,heading){
+    window.teamSyncStartupWaiting=true;
+    title.textContent=heading||(navigator.onLine===false?'You’re offline':'Can’t reach TeamSync');
+    detail.textContent=message||'Check your connection and try again. Your enrollment is still saved on this device.';
+    retry.hidden=false;
   }
-
-  __fsErrors = [];
-  try {
-    await Promise.race([
-      reloadData(),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),8000))
-    ]);
-  } catch(e){
-    console.error("Firestore error:", e);
-    showNetError((e.code?e.code+': ':'')+(e.message||String(e)));
-    return;
+  if(navigator.onLine===false||!window.firebase?.firestore){connectionError();return;}
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  let roster,knownTeam=false;
+  try{knownTeam=localStorage.getItem('teamsync.team-confirmed')==='1';}catch{}
+  __fsErrors=[];
+  try{
+    // Only a confirmed server roster can distinguish an empty team from an empty offline cache.
+    let timer;
+    try{
+      roster=await Promise.race([db().collection('members').get({source:'server'}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Roster timeout')),8000);})]);
+    }finally{clearTimeout(timer);}
+    if(roster.metadata?.fromCache)throw Error('Cached roster');
+  }catch(error){console.warn('TeamSync roster unavailable',error.code||error.message);connectionError();return;}
+  const confirmed=roster.docs.map(d=>({...d.data(),_fid:d.id}));
+  if(!confirmed.length){
+    if(window.TEAMSYNC_ALLOW_CAPTAIN_SETUP===true&&!savedDevice()&&!knownTeam){
+      captainSetupReady=true; panel.remove(); setup.style.display='flex';return;
+    }
+    connectionError('The team roster could not be verified. Try again or contact your Team Manager.','Team roster unavailable');return;
   }
-
-  if(__fsErrors.length){
-    console.error("Firestore load errors:", __fsErrors);
-    showNetError(__fsErrors.join('\n'));
-    return;
-  }
-
-  const cap = members.find(m => m.role === 'captain');
-  if(!cap){
-    removeLoader();
-    document.getElementById('setup-screen').style.display = 'flex';
-    return;
-  }
-
-  removeLoader();
-
-  try { if(await restoreDevice()) return; }
+  try{localStorage.setItem('teamsync.team-confirmed','1');}catch{}
+  // Other collections can be slow; they must never decide whether signup is shown.
+  let slow;
+  try{await Promise.race([reloadData(confirmed),new Promise((_,reject)=>{slow=setTimeout(()=>reject(Error('Data timeout')),8000);})]);}
+  catch(error){console.warn('TeamSync data unavailable',error.code||error.message);connectionError();return;}
+  finally{clearTimeout(slow);}
+  try{if(await restoreDevice()){panel.remove();return;}}
   catch(e){
-    if(e.status===403 && !savedDevice()?.pending)clearRevokedDevice();
-    showLogin();document.getElementById('login-err').textContent=e.message;return;
+    if(e.status!==403){connectionError();return;}
+    if(!savedDevice()?.pending)clearRevokedDevice();
+    panel.remove();showLogin();document.getElementById('login-err').textContent=e.message;return;
   }
-  showLogin();
+  panel.remove();showLogin();
 }
 
 /* ════════════════════════════════════════════════════════════
    CAPTAIN SETUP
 ════════════════════════════════════════════════════════════ */
 function setupCaptain(){
+  if(!captainSetupReady||navigator.onLine===false||savedDevice())return;
   const name  = v('cap-name');
   const roll  = v('cap-roll');
   const dept  = v('cap-dept');

@@ -12,7 +12,7 @@ function teamActivity(member, tasks, chat, now = Date.now(), roadmaps = []) {
     }
     if (String(task.memberId) !== me || task.status !== 'pending') continue;
     const due = Date.parse(task.dueDate + 'T20:00:00+05:30');
-    if (due > now && due - now <= 2 * 3600000) {
+    if (due > now && due - now <= 2 * 3600000 && +task.id <= now-10*60000) {
       alerts.push({key:'due-' + task.id, title:'Task due by 8 PM IST', body:task.text, screen:'tasks'});
     } else if (+task.id >= recent) {
       alerts.push({key:'task-' + task.id, title:'New task assignment', body:task.text, screen:'tasks'});

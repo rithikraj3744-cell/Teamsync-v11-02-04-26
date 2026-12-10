@@ -39,7 +39,9 @@ test('ordinary chat reaches all other roster members; reply goes through same pi
  assert.deepEqual((await resolveEvent(db,'13','captain','task',id,'reply',now)).recipients,['12']);
  const day=collegeDate(now);
  rows.set('dailySurveys/'+day,{state:'active',title:'Daily survey',createdAt:now,createdBy:'13',roster:[{id:'12'}]});
- assert.deepEqual((await resolveEvent(db,'13','captain','survey',day,undefined,now)).recipients,['12']);
+ const surveyEvent=await resolveEvent(db,'13','captain','survey',day,undefined,now);
+ assert.deepEqual(surveyEvent.recipients,['12']);
+ assert.equal(surveyEvent.notificationKey,'survey-'+day);
  assert.equal((await pendingSurvey(db,'12',now)).date,day);
  rows.set('surveyCompletions/'+day+'_12',{completed:true});
  assert.equal(await pendingSurvey(db,'12',now),null);

@@ -1,10 +1,13 @@
 const DEVICE_KEY='teamsync.device.v1';
 let deviceCheckTimer;
-function savedDevice(){return JSON.parse(localStorage.getItem(DEVICE_KEY)||'null');}
+function savedDevice(){try{return JSON.parse(localStorage.getItem(DEVICE_KEY)||'null');}catch{return null;}}
 async function accessRequest(action,device,extra={}){
   const endpoint=isNativeApp()?'https://teamsyncv11.vercel.app/api/device-access':'/api/device-access';
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...device,action,...extra})});
-  const data=await response.json().catch(()=>({}));
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),8000);
+  let response,data;
+  try{response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...device,action,...extra}),signal:controller.signal});
+    data=await response.json().catch(()=>({}));
+  }finally{clearTimeout(timer);}
   if(!response.ok){const error=new Error(data.error||'Device sign-in service is unavailable.');error.status=response.status;throw error;}
   return data;
 }
@@ -13,7 +16,7 @@ async function restoreDevice(){
   if(!device)return false;
   await accessRequest('resume',device);
   const member=members.find(m=>String(m.id)===device.member);
-  if(!member)throw Error('This member is no longer in the roster.');
+  if(!member)throw Object.assign(Error('This member is no longer in the roster.'),{status:403});
   if(device.pending){delete device.pending;localStorage.setItem(DEVICE_KEY,JSON.stringify(device));}
   CU=member;
   document.getElementById('login-screen').style.display='none';

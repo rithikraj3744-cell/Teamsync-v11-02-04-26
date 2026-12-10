@@ -12,11 +12,28 @@
 <link rel="stylesheet" href="workspace.css?v=1.10.2">
 
 <!-- ══════════ FIREBASE COMPAT SDK (v9 compat — works as normal script tags) ══════════ -->
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 </head>
 <body>
+<section id="net-loading" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg,#141225);color:var(--t1,#fff);font:16px system-ui;text-align:center;padding:24px">
+  <div style="max-width:350px"><h2 id="net-title">Connecting to TeamSync…</h2><p id="net-detail">Checking your connection.</p><button id="net-retry" type="button" class="btn btn-p" onclick="location.reload()" hidden>Retry</button></div>
+</section>
+<script>
+(function(){
+  function unavailable(knownOffline){
+    if(!document.getElementById("net-loading"))return;
+    window.teamSyncStartupWaiting=true;
+    document.getElementById("net-title").textContent=knownOffline?"You’re offline":"Still connecting to TeamSync";
+    document.getElementById("net-detail").textContent="Check your connection and try again. Your enrollment is kept on this device.";
+    document.getElementById("net-retry").hidden=false;
+  }
+  if(navigator.onLine===false)unavailable(true);
+  setTimeout(function(){if(document.readyState==="loading"||document.readyState==="interactive")unavailable(navigator.onLine===false);},8000);
+  window.addEventListener("online",function(){if(window.teamSyncStartupWaiting&&document.getElementById("net-loading"))location.reload();});
+})();
+</script>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs><symbol id="ui-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
   <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="ui-book-open" viewBox="0 0 24 24"><path d="M12 5v16" />
   <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol><symbol id="ui-brain" viewBox="0 0 24 24"><path d="M12 18V5" />
@@ -128,7 +145,7 @@
   <circle cx="12" cy="7" r="4" /></symbol><symbol id="ui-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol></defs></svg>
 
 <!-- ═══════════ SETUP SCREEN (Captain First Entry) ═══════════ -->
-<div id="setup-screen" class="z1">
+<div id="setup-screen" class="z1" style="display:none">
   <div class="setup-wrap">
     <div class="setup-brand">
       <div class="brand-mark">Team<em>Sync</em></div>
@@ -364,13 +381,13 @@
 <!-- TOAST -->
 <div id="toast"></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
-<script src="notifications-config.js"></script>
-<script src="team-activity.js?v=push2"></script>
-<script src="app.js?v=push2"></script>
-<script src="device-login.js?v=web2"></script>
-<script src="surveys.js?v=push2"></script>
-<script src="survey-inbox.js?v=push2"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+<script defer src="notifications-config.js"></script>
+<script defer src="team-activity.js?v=offline3"></script>
+<script defer src="app.js?v=offline3"></script>
+<script defer src="device-login.js?v=offline3"></script>
+<script defer src="surveys.js?v=push2"></script>
+<script defer src="survey-inbox.js?v=offline3"></script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a243b7bfda59a908',t:'MTc4NTU3NTUxMQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f"}' crossorigin="anonymous"></script>
 </body>
 </html>

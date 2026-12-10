@@ -109,7 +109,7 @@ function surveyInboxTick() {
   if (now - lastReminder < surveyReminderInterval) return;
   session.lastReminder = now;
   try { localStorage.setItem(key, JSON.stringify({day: session.day, time: now})); } catch {}
-  toast('Survey reminder: ' + survey.title + '. Open the notification bell to check in.');
+  if(!androidSurveyPlugin())toast('Survey reminder: ' + survey.title + '. Open the notification bell to check in.');
 }
 function currentTeamActivity(){
   const groups=inboxSession?.taskGroups;
@@ -121,11 +121,11 @@ function updateTeamAlerts(){
   const alerts=currentTeamActivity();
   refreshInboxStatus(alerts);
   if(document.hidden)return;
-  const fresh=alerts.filter(a=>!session.notified.has(a.key));
+  const fresh=[...new Map(alerts.filter(a=>!session.notified.has(a.key)).map(a=>[a.key,a])).values()];
   if(fresh.length) {
     for(const a of fresh)session.notified.add(a.key);
     try {localStorage.setItem('team-alerts.'+session.member,JSON.stringify([...session.notified].slice(-400)));}catch{}
-    toast(fresh.length===1?fresh[0].title+' · '+fresh[0].body:fresh.length+' new team updates. Open the notification bell.');
+    if(!androidSurveyPlugin())toast(fresh.length===1?fresh[0].title+' · '+fresh[0].body:fresh.length+' new team updates. Open the notification bell.');
   }
   if(document.getElementById('survey-inbox').open)paintTeamActivity(alerts);
 }
