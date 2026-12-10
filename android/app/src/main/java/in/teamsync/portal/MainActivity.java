@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle state) {
         registerPlugin(SurveyNotifications.class);
         registerPlugin(Downloader.class);
+        registerPlugin(AppUpdate.class);
         super.onCreate(state);
     }
 }

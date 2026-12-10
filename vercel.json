@@ -24,7 +24,7 @@
   ],
   "routes": [
     {
-      "src": "/api/(device-access|send-notification|survey-reminders|leetcode)",
+      "src": "/api/(device-access|send-notification|survey-reminders|leetcode|android-release)",
       "dest": "/api/$1.js"
     },
     {

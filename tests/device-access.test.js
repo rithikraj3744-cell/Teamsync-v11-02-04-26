@@ -7,17 +7,19 @@ function directory(){
  async updateUser(id,value){Object.assign(records.get(id),value);return records.get(id);},
  async getUser(id){if(!records.has(id))throw {code:'auth/user-not-found'};return records.get(id);}};
 }
-test('one enrollment per platform, remembered devices and isolated manager reset',async()=>{
+test('two web enrollments and one Android enrollment, remembered devices and isolated manager reset',async()=>{
  const db=directory(), first={member:'101',platform:'web',secret:'a'.repeat(64)},second={...first,member:'102'};
  first.code=await issue(db,'101');second.code=await issue(db,'102');
  assert.equal(await deviceAccess(db,first,true),true);
  assert.equal(await deviceAccess(db,{...first,code:undefined},false),true);
- assert.equal(await deviceAccess(db,{...first,secret:'c'.repeat(64)},true),false);
+ const secondWeb={...first,secret:'c'.repeat(64)};
+ assert.equal(await deviceAccess(db,secondWeb,true),true);
+ assert.equal(await deviceAccess(db,{...first,secret:'f'.repeat(64)},true),false);
  const phone={...first,platform:'android',secret:'d'.repeat(64)};
  assert.equal(await deviceAccess(db,phone,true),true);
  assert.equal(await deviceAccess(db,second,true),true);
  const next=await issue(db,'101',true);
- for (const old of [first,phone])assert.equal(await deviceAccess(db,old,true),false);
+ for (const old of [first,secondWeb,phone])assert.equal(await deviceAccess(db,old,true),false);
  assert.equal(await deviceAccess(db,second,false),true);
  assert.equal(await deviceAccess(db,{...first,secret:'e'.repeat(64),code:next},true),true);
 });
