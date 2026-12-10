@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
@@ -76,6 +77,7 @@ final class TeamNotificationDelivery {
         String text = body == null ? "" : limit(body, 400);
         NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_teamsync_notification)
+            .setLargeIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher_round))
             .setContentTitle(limit(title, 120)).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(tap).setAutoCancel(true)
             .setOnlyAlertOnce(!survey)

@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M3,5H21V8H13.5V20H10.5V8H3Z" />
+    android:viewportWidth="192" android:viewportHeight="192">
+    <!-- TeamSync launcher mark without the opaque background, for system tinting. -->
+    <group android:pivotX="96" android:pivotY="96"
+        android:scaleX="1.19" android:scaleY="1.19">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M33,42 H98 C87,49 82,56 78,68 H28 Z
+                M131,31 L160,54 L131,80 V68 H122 C111,68 108,72 104,86
+                C99,106 83,119 64,119 H53 V131 L24,107 L53,82 V94 H63
+                C74,94 77,88 81,75 C87,53 103,42 123,42 H131 Z
+                M160,63 C166,91 149,115 124,115 H122 V124 L103,107
+                L122,89 V98 H124 C139,98 146,86 146,76 Z
+                M108,113 L92,123 L78,126 L73,163 H99 Z" />
+    </group>
 </vector>
