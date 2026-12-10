@@ -253,3 +253,9 @@ body button:disabled{opacity:.55;cursor:not-allowed}
 }
 #team-alerts{max-height:45vh;overflow:auto}
 #team-alerts button{display:block;text-align:left;width:100%;margin:.4rem 0;white-space:normal}
+.review-entry{padding:16px 0;border-bottom:1px solid var(--b1)}
+.review-entry:last-child{border-bottom:0}
+.review-entry>strong{display:block;color:var(--acc);margin-bottom:6px;font-size:.85rem}
+.help-box{margin:8px 0}
+.help-box summary{cursor:pointer;color:var(--acc);font-weight:600}
+.help-box textarea{display:block;width:100%;margin:8px 0}

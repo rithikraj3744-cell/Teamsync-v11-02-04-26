@@ -24,7 +24,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    const watch=(fn,read)=>{const tick=()=>fn(read());listeners.add(tick);queueMicrotask(tick);return ()=>listeners.delete(tick);};
    const ref=k=>({get:async()=>snap(k),set:async(v,o)=>{fixture.set(k,o?.merge?{...fixture.get(k),...v}:v);listeners.forEach(t=>t());},onSnapshot:fn=>watch(fn,()=>snap(k))});
    const query=(n,f,v)=>({onSnapshot:fn=>watch(fn,()=>({docs:[...fixture].filter(([k,d])=>k.startsWith(n+'/')&&(!f||d[f]===v)).map(([k])=>snap(k))}))});
-   _firestore={collection:n=>({doc:id=>ref(n+'/'+id),where:(f,op,v)=>query(n,f,v),...query(n)}),runTransaction:fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d)})};
+   _firestore={collection:n=>({doc:id=>ref(n+'/'+id),where:(f,op,v)=>query(n,f,v),...query(n)}),runTransaction:fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d),update:(r,d)=>r.set(d,{merge:true})})};
    const date=surveyToday();fixture.set('dailySurveys/'+date,{state:'active',date,title:'Daily college survey',url:'https://example.com',deadline:Date.now()+3600000,roster:members});
    reloadData=async()=>{};document.getElementById('setup-screen').style.display='none';showLogin();
  });
@@ -33,6 +33,26 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  await page.evaluate(()=>{const now=Date.now();dailyTasks=[{id:now,memberId:2,status:'verified',text:'Reviewed slides',verifiedMs:now}];roadmaps=[{id:now,forId:2,title:'Prepare demo'}];leetcodeStats=[{memberId:2,easy:3,medium:1,lastSynced:new Date().toISOString()}];goTo('reports');createWeeklyDraft()});
  assert.match(await page.locator('#rep-draft').inputValue(),/Reviewed slides/);assert.match(await page.locator('#rep-draft').inputValue(),/Prepare demo/);assert.match(await page.locator('#rep-draft').inputValue(),/4 problems solved in total/);
  await page.locator('#rep-draft').fill('Reviewed slides. Blocker: waiting for feedback.');await page.evaluate(()=>submitReport());assert.match(await page.evaluate(()=>reports.at(-1).content),/waiting for feedback/);
+ const review=await page.evaluate(async()=>{
+   const deadline=Date.parse('2026-12-10T20:00:00+05:30'),clock=Date.now;
+   const sample={id:101,domainId:'d',memberId:2,memberName:'Member Two',status:'pending',text:'Prepare demo',dueDate:'2026-12-10',assignedDate:'2026-12-09'};
+   dailyTasks=[sample];fixture.set('dailyTasks/101',{...sample});
+   Date.now=()=>deadline-1;const early=isTaskOverdue(sample);
+   try{Date.now=()=>deadline;await processCarryOvers();}finally{Date.now=clock;}
+   const overdue=fixture.get('dailyTasks/101').status;
+   const t={...sample,id:102,dueDate:tomorrowKey(),assignedDate:todayKey(),status:'pending'};
+   fixture.set('dailyTasks/102',t);dailyTasks=[t];domains=[{id:'d',tlId:1,memberIds:[2],name:'Development'}];
+   const original=reloadData;reloadData=async()=>{dailyTasks=[{...fixture.get('dailyTasks/102')}]};
+   try{
+     goTo('tasks');await renderTasks();
+     document.getElementById('task-help-102').value='Please send the project file';await taskHelp('102',false);
+     const waiting=fixture.get('dailyTasks/102');CU=members[0];await renderTasks();
+     const queued=document.querySelector('.review-entry')?.textContent.includes('Please send the project file');
+     document.getElementById('task-help-102').value='Shared with you';await taskHelp('102',true);
+     return {early,overdue,queued,lead:waiting.helpRecipient,remaining:document.querySelectorAll('.review-entry').length,status:fixture.get('dailyTasks/102').status};
+   }finally{reloadData=original;CU=members[1];dailyTasks=[];domains=[];clearTimeout(taskDeadlineTimer)}
+ });
+ assert.deepEqual(review,{early:false,overdue:'overdue_pending',queued:true,lead:'1',remaining:0,status:'pending'});
  await page.evaluate(()=>goTo('surveys'));await page.getByRole('heading',{name:'Member status'}).waitFor();
  assert.equal(await page.locator('.survey-table tbody tr').count(),3);
  assert.equal(await page.getByRole('button',{name:'Mark as no survey',exact:true}).count(),0);

@@ -62,6 +62,11 @@ function startSurveyInbox() {
       updateTeamAlerts();
     },console.warn));
   }
+  session.subscriptions.push(db().collection('dailyTasks').where('helpRecipient','==',member).onSnapshot(snap=>{
+    if(session!==inboxSession)return;
+    session.taskGroups.set('help',snap.docs.map(d=>d.data()));
+    updateTeamAlerts();
+  },console.warn));
   inboxTimer = setInterval(()=>{surveyInboxTick();updateTeamAlerts();}, 15000);
   document.addEventListener('visibilitychange', surveyInboxTick);
 }
@@ -94,7 +99,7 @@ function surveyInboxTick() {
 }
 function currentTeamActivity(){
   const groups=inboxSession?.taskGroups;
-  return teamActivity(CU.id,groups?.size ? [...groups.values()].flat() : dailyTasks,messages);
+  return teamActivity(CU.id,groups?.size ? [...new Map([...groups.values()].flat().map(t=>[String(t.id),t])).values()] : dailyTasks,messages);
 }
 function updateTeamAlerts(){
   const session=inboxSession;

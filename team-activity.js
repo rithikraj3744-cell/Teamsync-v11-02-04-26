@@ -4,6 +4,12 @@ function teamActivity(member, tasks, chat, now = Date.now()) {
   const alerts = [];
   const me = String(member);
   for (const task of tasks) {
+    if (['pending','overdue_pending'].includes(task.status) && String(task.helpRecipient)===me && task.helpRequest && !task.helpReply){
+      alerts.push({key:'help-'+task.id+'-'+task.helpAt,title:task.memberName+' needs help',body:task.helpRequest,screen:'tasks'});
+    }
+    if(String(task.memberId)===me && task.helpReply && task.helpReplyAt>=recent){
+      alerts.push({key:'help-reply-'+task.id+'-'+task.helpReplyAt,title:'Your lead replied',body:task.helpReply,screen:'tasks'});
+    }
     if (String(task.memberId) !== me || task.status !== 'pending') continue;
     const due = Date.parse(task.dueDate + 'T20:00:00+05:30');
     if (due > now && due - now <= 2 * 3600000) {

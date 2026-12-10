@@ -3256,24 +3256,19 @@ async function revokeCaptainLeave(){
 ════════════════════════════════════════════════════════════ */
 
 /* ── date helpers ── */
-function todayKey(){
-  const d=new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function taskDay(time=Date.now()){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(time);
 }
-function tomorrowKey(){
-  const d=new Date();d.setDate(d.getDate()+1);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
+function todayKey(){return taskDay();}
+function tomorrowKey(){return taskDay(Date.now()+86400000);}
+function taskDeadline(t){return Date.parse(t.dueDate+'T20:00:00+05:30');}
 function dateLabel(k){
   if(!k)return'';
   const[y,m,d]=k.split('-').map(Number);
   return new Date(y,m-1,d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
 }
 function isTaskOverdue(t){
-  if(['verified','removed','excused','overdue_pending','carried'].includes(t.status))return false;
-  const now=new Date();
-  const[y,m,d]=t.dueDate.split('-').map(Number);
-  return now>new Date(y,m-1,d,20,0,0);
+  return t.status==='pending' && Date.now()>=taskDeadline(t);
 }
 
 /* ── role helpers ── */
@@ -3362,17 +3357,17 @@ function performanceCardHTML(memberId){
    They will NOT move to next day unless TL/Captain explicitly approves
    via the carry-over panel (with optional task text edit).             */
 async function processCarryOvers(){
-  // Mark tasks that missed their deadline as 'overdue_pending' so the UI
-  // can surface them for TL/Captain action — NO silent auto carry-over.
-  const tk=todayKey();
-  const ops=[];
-  dailyTasks.forEach(t=>{
-    if(t.status==='pending'&&t.dueDate<tk){
-      t.status='overdue_pending';
-      ops.push(t);
-    }
-  });
-  for(const t of ops) await saveDoc('dailyTasks',t);
+  await Promise.all(dailyTasks.filter(isTaskOverdue).map(async t=>{
+    const ref=db().collection('dailyTasks').doc(String(t.id));
+    const current=await db().runTransaction(async tx=>{
+      const doc=await tx.get(ref);
+      if(!doc.exists)return null;
+      const data=doc.data();
+      if(isTaskOverdue(data)){data.status='overdue_pending';tx.update(ref,{status:data.status});}
+      return data;
+    });
+    if(current)Object.assign(t,current);
+  }));
 }
 
 /* ════ STATE ════ */
@@ -3381,12 +3376,57 @@ let dtExpandedDomain={};
 let dtActivePanel=null; // {type, taskId, element} — for inline action panels
 
 /* ════ MAIN RENDER ════ */
+let taskDeadlineTimer;
+function scheduleTaskDeadline(){
+  clearTimeout(taskDeadlineTimer);
+  const next=Math.min(...dailyTasks.filter(t=>t.status==='pending').map(taskDeadline).filter(d=>d>Date.now()));
+  if(Number.isFinite(next))taskDeadlineTimer=setTimeout(()=>{
+    if(CU && document.getElementById('sc-tasks').classList.contains('active'))renderTasks();
+  },Math.min(2147483647,Math.max(1,next-Date.now())));
+}
+function taskReviewReason(t){
+  if(t.status==='submitted')return 'Submission';
+  if(t.status==='excused'&&!t.tlNote)return 'Excuse';
+  if(t.status==='overdue_pending')return 'Missed deadline';
+  if(t.status==='pending' && t.helpRequest && !t.helpReply)return 'Help requested';
+  return '';
+}
+function canReviewTask(t){
+  return isCaptainOrVice() || myDomainsAsTL().some(d=>sid(d.id)===sid(t.domainId));
+}
+async function taskHelp(tid,reply){
+  const t=dailyTasks.find(t=>sid(t.id)===sid(tid));
+  const input=document.getElementById('task-help-'+tid);
+  const note=input?.value.trim();
+  if(!t||!note){toast('Enter a short message first.');return;}
+  const lead=domains.find(d=>sid(d.id)===sid(t.domainId))?.tlId || members.find(m=>m.role==='captain')?.id;
+  if(!reply && !lead){toast('No team lead or captain is assigned.');return;}
+  const ref=db().collection('dailyTasks').doc(String(tid));
+  try{
+    await db().runTransaction(async tx=>{
+      const snap=await tx.get(ref),row=snap.data();
+      if(!row || !['pending','overdue_pending'].includes(row.status))throw Error('This task is no longer open.');
+      if(reply){
+        if(!canReviewTask(row)||!row.helpRequest||row.helpReply)throw Error('This request has already changed.');
+        tx.update(ref,{helpReply:note,helpReplyAt:Date.now()});
+      }else{
+        if(sid(row.memberId)!==sid(CU.id)||row.helpRequest&&!row.helpReply)throw Error('A request is already open.');
+        tx.update(ref,{helpRequest:note,helpAt:Date.now(),helpRecipient:String(lead),helpReply:''});
+      }
+    });
+    sendPushNotification({toIds:[reply?t.memberId:lead],title:reply?'Your lead replied':'A member needs help',body:note,type:'task',extra:{taskId:tid}});
+    toast(reply?'Reply sent.':'Help request sent.');
+    await renderTasks();
+  }catch(error){toast(error.message,'err');}
+}
 async function renderTasks(){
   if(!CU)return;
   const body=document.getElementById('tasks-body');
   body.innerHTML=`<div style="color:var(--t3);font-size:.85rem;padding:24px 0;text-align:center">⏳ Loading tasks…</div>`;
   await reloadData();
   await processCarryOvers();
+  if(!CU)return;
+  scheduleTaskDeadline();
 
   const tk=todayKey();
   const isCap=isCaptainOrVice();
@@ -3437,28 +3477,10 @@ async function renderTasks(){
     <div class="sc"><div class="sc-num" style="color:var(--acc2)">${myTasks.length}</div><div class="sc-lbl">My Tasks</div></div>
   </div>`;
 
-  // ── Alert banners ──
-  if(pendingVerify>0){
-    html+=`<div class="info-pill" style="margin-bottom:14px;background:rgba(252,211,77,.07);border-color:rgba(252,211,77,.25);color:var(--acc4)">
-      ⚡ <strong>${pendingVerify} task${pendingVerify>1?'s':''}</strong> submitted by members — waiting for your verification below.
-    </div>`;
+  if(isCap||isTL){
+    const queue=dailyTasks.filter(t=>canReviewTask(t)&&taskReviewReason(t)).sort((a,b)=>taskDeadline(a)-taskDeadline(b)||Number(a.id)-Number(b.id));
+    html+=`<section class="card" style="margin-bottom:18px"><h3>Needs my review</h3>${queue.length?queue.map(t=>`<div class="review-entry"><strong>${escHTML(taskReviewReason(t))} · ${escHTML(t.memberName||'Member')}</strong>${renderTaskItem(t,{review:true,isTLofDom:true,isCap})}</div>`).join(''):'<p>No tasks waiting for your decision.</p>'}</section>`;
   }
-  if(pendingExcuses>0){
-    html+=`<div class="info-pill" style="margin-bottom:14px;background:rgba(192,132,252,.07);border-color:rgba(192,132,252,.25);color:var(--acc)">
-      💬 <strong>${pendingExcuses} excuse${pendingExcuses>1?'s':''}</strong> submitted by members — please review and acknowledge.
-    </div>`;
-  }
-  if(myPending>0){
-    html+=`<div class="info-pill" style="margin-bottom:14px;background:rgba(129,140,248,.07);border-color:rgba(129,140,248,.25);color:var(--acc2)">
-      📋 You have <strong>${myPending} pending task${myPending>1?'s':''}</strong> due today. Mark complete or report if unable.
-    </div>`;
-  }
-  if(overdueNeedDecision>0){
-    html+=`<div class="info-pill" style="margin-bottom:14px;background:rgba(252,211,77,.07);border-color:rgba(252,211,77,.3);color:var(--acc4)">
-      ⏰ <strong>${overdueNeedDecision} overdue task${overdueNeedDecision>1?'s':''}</strong> missed their deadline. As TL/Captain, you must decide: carry each to the next day (with optional extra work) or remove it.
-    </div>`;
-  }
-
   // ── MY TASKS card ──
   html+=buildMyTasksCard(tk);
 
@@ -3544,14 +3566,14 @@ async function renderTasks(){
 /* ── My Tasks card ── */
 function buildMyTasksCard(tk){
   // Members never see removed or carried tasks — carried ones are history, the new carried-over task is what the member acts on
-  const myTasks=dailyTasks.filter(t=>sid(t.memberId)===sid(CU.id)&&t.assignedDate===tk&&t.status!=='removed'&&t.status!=='carried');
+  const myTasks=dailyTasks.filter(t=>sid(t.memberId)===sid(CU.id)&&(t.assignedDate===tk||['pending','overdue_pending'].includes(t.status))&&t.status!=='removed'&&t.status!=='carried');
   const done=myTasks.filter(t=>['submitted','verified'].includes(t.status)).length;
   const overdueTasks=myTasks.filter(t=>t.status==='overdue_pending').length;
   const pct=myTasks.length?Math.round(done/myTasks.length*100):0;
 
   let h=`<div class="card" style="margin-bottom:18px">
     <div class="ct"><span class="cd" style="background:var(--acc2)"></span>My Tasks Today
-      <span style="margin-left:auto;font-size:.72rem;color:var(--t3)">Due 8 PM · ${dateLabel(tk)}</span>
+      <span style="margin-left:auto;font-size:.72rem;color:var(--t3)">Deadlines at 8 PM IST</span>
     </div>`;
 
   if(!myTasks.length){
@@ -3842,7 +3864,10 @@ function renderMemberBlock(mid,mr,dom){
 }
 
 /* ── Single Task Item renderer ── */
-function renderTaskItem(t, {myView=false,domainView=false,isTLofDom=false,isCap=false}={}){
+function renderTaskItem(t, {review=false,myView=false,domainView=false,isTLofDom=false,isCap=false}={}){
+  if(!review && canReviewTask(t) && taskReviewReason(t)){
+    return `<button class="btn btn-s" onclick="document.getElementById('dt-ti-${t.id}').scrollIntoView({block:'center'})">${escHTML(t.text)} · View in review list</button>`;
+  }
   const st=t.status;
   const over=isTaskOverdue(t);
   const isMyTask=CU&&sid(t.memberId)===sid(CU.id);
@@ -3878,7 +3903,7 @@ function renderTaskItem(t, {myView=false,domainView=false,isTLofDom=false,isCap=
         <span class="dt-task-tag ${tagMap[st]||'dt-tag-pending'}">${tagLabel[st]||st}</span>
         ${t.carriedFromId&&st!=='carried'?`<span class="dt-task-tag dt-tag-carried"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Carried</span>`:''}
         ${over&&!['verified','excused','overdue_pending'].includes(st)?`<span class="dt-task-tag dt-tag-overdue">⚠ Overdue</span>`:''}
-        <span>Due: ${dateLabel(t.dueDate)} 8PM</span>
+        <span>Due: ${dateLabel(t.dueDate)} · 8 PM IST</span>
         ${t.assignedBy?`<span>By: ${t.assignedBy}</span>`:''}
         ${t.verifiedAt?`<span style="color:var(--acc5)">✓ ${t.verifiedAt}</span>`:''}
       </div>
@@ -3886,6 +3911,8 @@ function renderTaskItem(t, {myView=false,domainView=false,isTLofDom=false,isCap=
       ${t.memberNote&&st==='submitted'?`<div class="dt-task-reason" style="border-left-color:var(--acc2);color:var(--acc2)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-notebook-pen"></use></svg> Note: "${escHTML(t.memberNote)}"</div>`:''}
       ${st==='overdue_pending'?`<div class="dt-task-reason" style="border-left-color:var(--acc3);color:var(--acc3)">⏰ This task was not completed on time. TL or Captain must decide: carry it to the next day (with any changes) or dismiss it.</div>`:''}
 
+      ${t.helpRequest?`<div class="dt-task-reason"><b>Help requested</b> · ${escHTML(t.helpRequest)}${t.helpReply?`<br>Lead: ${escHTML(t.helpReply)}`:''}</div>`:''}
+      ${(review && t.helpRequest&&!t.helpReply && ['pending','overdue_pending'].includes(st))||(myView&&isMyTask&&st==='pending'&&(!t.helpRequest||t.helpReply))?`<details class="help-box"><summary>${review?'Reply to help request':'I need help'}</summary><textarea maxlength="1000" aria-label="Help message" id="task-help-${t.id}" rows="2"></textarea><button class="btn btn-p btn-xs" onclick="taskHelp('${t.id}',${review})">Send ${review?'reply':'request'}</button></details>`:''}
       <!-- Action buttons -->
       <div class="dt-task-actions">
         ${canMemberAct?`<button class="btn btn-p btn-xs" onclick="memberSubmitDone('${t.id}')">✓ Mark Complete</button>
@@ -4253,6 +4280,7 @@ async function confirmExcuse(tid){
   const reason=excEl?excEl.value.trim():'';
   if(!reason){toast('Please enter a reason','err');return}
   t.status='excused';
+  t.tlNote=null;
   t.excuseReason=reason;
   await saveDoc('dailyTasks',t);
   toast('Reason submitted. Your Team Leader will review.');
@@ -4276,7 +4304,7 @@ function showCarryOverPanel(tid){
     <textarea id="dt-carry-reason-${tid}" placeholder="e.g. 'Member had conflicting PS submission, carrying with additional requirement…'" required></textarea>
     <div class="act">
       <button class="btn btn-xs" style="background:rgba(252,211,77,.15);color:var(--acc4);border:1px solid rgba(252,211,77,.3)" onclick="confirmCarryOver('${tid}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Confirm Carry to Next Day</button>
-      <button class="btn btn-d btn-xs" onclick="showRemovePanel('${tid}');document.getElementById('dt-panel-${tid}').querySelector('.dt-inline-panel:first-child')&&document.getElementById('dt-panel-${tid}').querySelector('.dt-inline-panel:first-child').remove()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Dismiss Instead</button>
+      <button class="btn btn-d btn-xs" onclick="document.getElementById('dt-panel-${tid}').replaceChildren();showRemovePanel('${tid}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Dismiss Instead</button>
       <button class="btn btn-s btn-xs" onclick="document.getElementById('dt-panel-${tid}').innerHTML=''">Cancel</button>
     </div>
   </div>`;
@@ -4293,27 +4321,24 @@ async function confirmCarryOver(tid){
   if(!newText){toast('Task description cannot be empty','err');return}
 
   const tk=tomorrowKey();
-  const already=dailyTasks.find(x=>x.carriedFromId===String(t.id)&&x.assignedDate===tk);
-  if(!already){
-    const nt={
-      id:Date.now()+Math.random(),
-      domainId:t.domainId,domainName:t.domainName,
-      memberId:t.memberId,memberName:t.memberName,
-      tlId:t.tlId,tlName:t.tlName,
-      text:newText,psName:t.psName,
-      assignedDate:tk,dueDate:tomorrowKey(),
-      assignedBy:CU.name,
-      status:'pending',carriedFromId:String(t.id),
-      memberNote:null,tlNote:reason,removedReason:null,excuseReason:null,
-      submittedAt:null,verifiedAt:null,removedAt:null
-    };
-    await saveDoc('dailyTasks',nt);
-    dailyTasks.push(nt);
-  }
-  // Mark original as 'carried' (kept in history, not deleted)
-  t.status='carried';
-  t.tlNote=reason;
-  await saveDoc('dailyTasks',t);
+  if(!canReviewTask(t))return;
+  const all=db().collection('dailyTasks');
+  const ref=all.doc(String(t.id));
+  const nextId=Date.now()+Math.random();
+  try{
+    await db().runTransaction(async tx=>{
+      const snapshot=await tx.get(ref);
+      if(!snapshot.exists || snapshot.data().status!=='overdue_pending')throw Error('This task has already been reviewed.');
+      const current=snapshot.data();
+      const next={id:nextId, domainId:current.domainId,domainName:current.domainName,
+        memberId:current.memberId,memberName:current.memberName,tlId:current.tlId,tlName:current.tlName,
+        text:newText,psName:current.psName||'',assignedDate:tk,dueDate:tk,assignedBy:CU.name,
+        status:'pending',carriedFromId:String(t.id),memberNote:null,tlNote:reason,
+        removedReason:null,excuseReason:null,submittedAt:null,verifiedAt:null,removedAt:null};
+      tx.set(all.doc(String(nextId)),next);
+      tx.update(ref,{status:'carried',tlNote:reason});
+    });
+  }catch(error){toast(error.message,'err');await renderTasks();return;}
   toast('✅ Task carried to next day' + (newText!==t.text?' with updated description':'') + '.');
   renderTasks();
 }
