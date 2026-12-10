@@ -503,20 +503,21 @@ function stopLiveSync(){
 function buildNav(){
   const nav=document.getElementById('tb-nav');
   const tabs=[
-    {id:'dash',     lbl:'Dashboard',  icon:'◫'},
-    {id:'surveys', lbl:'Surveys', icon:'▤'},
-    {id:'announce', lbl:'Team Chat',  icon:'📢'},
-    {id:'tasks',    lbl:'Daily Tasks', icon:'✅'},
-    {id:'leetcode', lbl:'LeetCode',   icon:'💻'},
-    {id:'reports',  lbl:'Reports',    icon:'📄'},
-    {id:'roadmap',  lbl:'Roadmap',    icon:'🗺'},
-    {id:'hackathon',lbl:'Hackathons', icon:'🏆'},
-    {id:'aptitude', lbl:'Aptitude',   icon:'🧠'},
-    {id:'depts',    lbl:'Departments',icon:'🏫'},
-    {id:'profile',  lbl:'My Profile', icon:'👤'},
+    {id:'dash',     lbl:'Dashboard',  icon:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'},
+    {id:'surveys', lbl:'Surveys', icon:'M6 4h12v17H6z M9 9h6 M9 13h6 M9 17h4'},
+    {id:'announce', lbl:'Team Chat',  icon:'M3 4h18v12H9l-6 5z'},
+    {id:'tasks',    lbl:'Daily Tasks', icon:'M3 12l5 5L21 4'},
+    {id:'leetcode', lbl:'LeetCode',   icon:'M8 6l-6 6 6 6 M16 6l6 6-6 6'},
+    {id:'reports',  lbl:'Reports',    icon:'M4 20V4 M4 20h17 M8 16v-4 M13 16V7 M18 16v-7'},
+    {id:'roadmap',  lbl:'Roadmap',    icon:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15'},
+    {id:'hackathon',lbl:'Hackathons', icon:'M7 3h10v5a5 5 0 01-10 0z M12 13v6 M7 21h10 M6 5H3v3l4 3 M18 5h3v3l-4 3'},
+    {id:'aptitude', lbl:'Aptitude',   icon:'M12 2l10 6-10 6L2 8z M6 12v5l6 4 6-4v-5'},
+    {id:'depts',    lbl:'Departments',icon:'M3 21h18 M5 21V5h14v16 M8 9h2 M14 9h2 M8 13h2 M14 13h2'},
+    {id:'profile',  lbl:'My Profile', icon:'M16 7a4 4 0 11-8 0 4 4 0 018 0 M3 21a9 9 0 0118 0'},
   ];
-  if(CU.role==='captain'||hasElevatedAccess()) tabs.push({id:'admin',lbl:'Admin',icon:'⚙'});
+  if(CU.role==='captain'||hasElevatedAccess()) tabs.push({id:'admin',lbl:'Admin',icon:'M12 2l8 4v6q0 6-8 10-8-4-8-10V6z'});
 
+  const symbol = path => `<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
   const groups = [
     ['Workspace', ['dash','surveys','tasks','announce']],
     ['Progress', ['leetcode','reports','roadmap','aptitude','hackathon']],
@@ -525,7 +526,7 @@ function buildNav(){
   nav.innerHTML = groups.map(([label, ids]) => `<div class="nav-section">
     <span class="nav-section-label">${label}</span>
     ${ids.map(id => tabs.find(tab => tab.id === id)).filter(Boolean).map(tab =>
-      `<button class="tn" id="tn-${tab.id}" onclick="goTo('${tab.id}')"><span class="nav-symbol" aria-hidden="true">${tab.icon}</span>${tab.lbl}</button>`
+      `<button class="tn" id="tn-${tab.id}" onclick="goTo('${tab.id}')"><span class="nav-symbol" aria-hidden="true">${symbol(tab.icon)}</span>${tab.lbl}</button>`
     ).join('')}
   </div>`).join('');
 
@@ -533,7 +534,7 @@ function buildNav(){
   const mobileNav = document.getElementById('mobile-nav');
   mobileNav.innerHTML = bottomTabs.map(t=>`
     <button class="mn-btn" id="mn-${t.id}" onclick="goTo('${t.id}')">
-      <span class="mn-icon">${t.icon}</span>
+      <span class="mn-icon">${symbol(t.icon)}</span>
       <span>${t.lbl}</span>
     </button>`).join('') +
     `<button class="mn-btn" id="hamburger-mn" onclick="openMobileMenu()">
@@ -544,7 +545,7 @@ function buildNav(){
   const mmList = document.getElementById('mm-nav-list');
   mmList.innerHTML = tabs.map(t=>`
     <button class="mm-nav-item" id="mmn-${t.id}" onclick="goTo('${t.id}')">
-      <span class="mm-nav-icon">${t.icon}</span>${t.lbl}
+      <span class="mm-nav-icon">${symbol(t.icon)}</span>${t.lbl}
     </button>`).join('');
 
   // Populate mobile menu user info
@@ -4640,7 +4641,7 @@ function toggleTheme(){
   const body = document.body;
   const icon = document.getElementById('tt-icon');
   const isLight = body.classList.toggle('light-mode');
-  if(icon) icon.textContent = isLight ? '☀️' : '🌙';
+  if(icon) icon.textContent = isLight ? '☀' : '☾';
   try{ localStorage.setItem('ts-theme', isLight ? 'light' : 'dark'); } catch(e){}
   syncStatusBar(isLight);
 }
@@ -4650,12 +4651,12 @@ function toggleTheme(){
   try{
     const saved = localStorage.getItem('ts-theme');
     // Default is dark; only go light if explicitly saved as 'light'
-    if(saved !== 'dark'){
+    if(saved === 'light' || (!saved && matchMedia('(prefers-color-scheme: light)').matches)){
       document.body.classList.add('light-mode');
       const icon = document.getElementById('tt-icon');
-      if(icon) icon.textContent = '☀️';
+      if(icon) icon.textContent = '☀';
     }
-    syncStatusBar(saved !== 'dark');
+    syncStatusBar(document.body.classList.contains('light-mode'));
   } catch(e){}
 })();
 

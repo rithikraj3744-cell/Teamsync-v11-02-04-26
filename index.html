@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMGUwYjFhIi8+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDhiNGZlIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9IjAuNSIvPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMjgiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNkOGI0ZmUiIG9wYWNpdHk9IjAuOSIvPgogIDxsaW5lIHgxPSIyOCIgeTE9IjQwIiB4Mj0iNjAiIHkyPSI0MCIgc3Ryb2tlPSIjZDhiNGZlIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSI0NCIgeTE9IjQwIiB4Mj0iNDQiIHkyPSI4OCIgc3Ryb2tlPSIjZDhiNGZlIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik03MiA0MSBRNzIgMzggODAgMzggUTkyIDM4IDkyIDQ4IFE5MiA1OCA4MCA1OCBRNjggNTggNjggNjggUTY4IDc4IDgwIDc4IFE5MiA3OCA5MiA3NiIgc3Ryb2tlPSIjYTViNGZjIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgogIDxjaXJjbGUgY3g9IjEwOCIgY3k9IjQwIiByPSI3IiBmaWxsPSIjZjlhOGQ0IiBvcGFjaXR5PSIwLjk1Ii8+Cjwvc3ZnPg==">
   <title>TeamSync — College Group Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Text&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="workspace.css?v=1.4.0">
+<link rel="stylesheet" href="workspace.css?v=1.5.0">
 
 <!-- ══════════ FIREBASE COMPAT SDK (v9 compat — works as normal script tags) ══════════ -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -77,10 +77,9 @@
     <div class="login-card">
       <div class="login-intro"><div class="login-brand">
         <div class="logo">Team<em>Sync</em></div>
-        <h1>Your team.<br>Your workspace.</h1>
-        <p>Manage your surveys, tasks and progress from one workspace.</p>
+        
       </div>
-        <div class="login-waves" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button class="appearance" onclick="toggleTheme()" aria-label="Switch color theme">◐ Appearance</button><div class="login-waves" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div><div class="login-form">
       <h2>Choose your profile</h2>
       <div class="field profile-search" id="login-search-field"><label for="login-search">Find your profile</label><input id="login-search" type="search" placeholder="Name or roll number" oninput="filterLoginProfiles(this.value)"></div>
@@ -255,7 +254,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script src="notifications-config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=1.5.0"></script>
 <script src="device-login.js"></script>
 <script src="surveys.js"></script>
 <script src="survey-inbox.js"></script>
