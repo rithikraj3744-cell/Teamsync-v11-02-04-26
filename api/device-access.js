@@ -1,5 +1,5 @@
 const admin=require('firebase-admin');
-const {issue,deviceAccess}=require('../lib/device-access');
+const {issue,deviceAccess,enrollmentStatus,releaseDevice}=require('../lib/device-access');
 module.exports=async(req,res)=>{
   const origin=req.headers.origin;
   if(origin==='https://localhost') res.setHeader('Access-Control-Allow-Origin',origin);
@@ -10,8 +10,8 @@ module.exports=async(req,res)=>{
   if(req.method!=='POST')return res.status(405).end();
   try {
     if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
-    const {action,member,platform,secret,code,target}=req.body||{};
-    if(!['enroll','resume','issue','reset','activity'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
+    const {action,member,platform,secret,code,target,targetPlatform}=req.body||{};
+    if(!['enroll','resume','issue','reset','activity','enrollment-status','release-device'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
     const auth=admin.auth();
     if(!await deviceAccess(auth,{member,platform,secret,code},action==='enroll'))return res.status(403).json({error:'Enrollment is invalid or already used on this platform. Ask your team manager.'});
     if(action==='activity'){
@@ -19,15 +19,22 @@ module.exports=async(req,res)=>{
       const db=admin.firestore(),now=Date.now();
       return res.json({alerts:await memberActivity(db,member,now,await recentTeamChat(db,now))});
     }
-    if(action==='issue'||action==='reset'){
+    if(['issue','reset','enrollment-status','release-device'].includes(action)){
       const managers=['1785208893127']; // RITHIKRAJ A, verified against the team roster.
       if(!managers.includes(member))return res.status(403).json({error:'Team manager permission required.'});
       const manager=await admin.firestore().collection('members').doc(member).get();
       if(manager.data()?.role!=='manager')return res.status(403).json({error:'Team manager permission required.'});
-      if(!/^\d{1,20}$/.test(target))return res.status(400).end();
+      if(typeof target!=='string'||!/^\d{1,20}$/.test(target))return res.status(400).end();
       const doc=await admin.firestore().collection('members').doc(String(target)).get();
       if(!doc.exists)return res.status(404).json({error:'Member not found.'});
-      return res.json({code:await issue(auth,String(target),action==='reset')});
+      if(action==='enrollment-status')return res.json(await enrollmentStatus(auth,target));
+      if(action==='release-device'){
+        if(!['web','android'].includes(targetPlatform))return res.status(400).json({error:'Choose Web or Android.'});
+        const released=await releaseDevice(auth,target,targetPlatform);
+        return res.json({released,...await enrollmentStatus(auth,target)});
+      }
+      const newCode=await issue(auth,target,action==='reset');
+      return res.json({code:newCode,...await enrollmentStatus(auth,target)});
     }
     return res.json({member});
   }catch(e){console.error('device-access',e.code||e.name);return res.status(503).json({error:'Device sign-in is unavailable. Try again later.'});}

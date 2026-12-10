@@ -48,11 +48,31 @@ async function checkCurrentDevice(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCurrentDevice();});
 function enrollmentPanel(){
   if(CU.role!=='manager')return '';
-  return '<div class="card"><h3>Member device enrollment</h3><label for="enroll-member">Member</label><select id="enroll-member">'+members.map(m=>'<option value="'+Number(m.id)+'">'+surveyEsc(m.name)+' · '+surveyEsc(m.roll)+'</option>').join('')+'</select><div class="act"><button class="btn btn-s" onclick="manageEnrollment(false)">Get enrollment code</button><button class="btn btn-d" onclick="manageEnrollment(true)">Reset this member</button></div><output id="enroll-result" aria-live="polite"></output></div>';
+  return '<div class="card"><h3>Member device enrollment</h3><p>Check which device is registered. If a member changed browsers or reinstalled the app, release only the affected slot. Rotate the code if it was lost or exposed.</p><label for="enroll-member">Member</label><select id="enroll-member" onchange="clearEnrollmentFeedback()">'+members.map(m=>'<option value="'+Number(m.id)+'">'+surveyEsc(m.name)+' · '+surveyEsc(m.roll)+'</option>').join('')+'</select><p id="enroll-status" aria-live="polite"></p><div class="act"><button class="btn btn-s" onclick="manageEnrollment(\'enrollment-status\')">Check devices</button><button class="btn btn-s" onclick="manageEnrollment(\'issue\')">Get enrollment code</button><button class="btn btn-s" onclick="manageEnrollment(\'release-device\',\'web\')">Release Web only</button><button class="btn btn-s" onclick="manageEnrollment(\'release-device\',\'android\')">Release Android only</button><button class="btn btn-d" onclick="manageEnrollment(\'reset\')">Rotate code &amp; reset both</button></div><output id="enroll-result" aria-live="polite"></output></div>';
 }
-async function manageEnrollment(reset){
-  const input=document.getElementById('enroll-member'),target=input.value,output=document.getElementById('enroll-result');
-  if(reset&&!confirm('Reset device access for '+input.selectedOptions[0].text+'? Their web and Android devices will need to enroll again.'))return;
-  try{const data=await accessRequest(reset?'reset':'issue',savedDevice(),{target});output.textContent='Share privately with '+members.find(m=>String(m.id)===target).name+': '+data.code;}
-  catch(e){output.textContent=e.message;}
+function clearEnrollmentFeedback(){
+  document.getElementById('enroll-status').textContent='';
+  document.getElementById('enroll-result').textContent='';
+}
+let enrollmentActionBusy=false;
+async function manageEnrollment(action,targetPlatform){
+  if(enrollmentActionBusy)return;
+  const input=document.getElementById('enroll-member'),target=input.value;
+  if(!target)return;
+  const memberLabel=input.selectedOptions[0].textContent;
+  const platformLabel=targetPlatform==='web'?'Web':'Android';
+  if(action==='reset'&&!confirm('Rotate the code for '+memberLabel+'? Both devices must enroll again with the new code.'))return;
+  if(action==='release-device'&&!confirm('Release '+platformLabel+' for '+memberLabel+'? Their other platform is not affected. Their existing code can enroll a replacement.'))return;
+  const status=document.getElementById('enroll-status'),result=document.getElementById('enroll-result');
+  clearEnrollmentFeedback();
+  enrollmentActionBusy=true;
+  input.disabled=true;
+  try{
+    const data=await accessRequest(action,savedDevice(),{target,...(targetPlatform?{targetPlatform}:{})});
+    status.textContent=!data.issued?'No enrollment code issued yet.':
+      'Web: '+(data.web?'Registered':'Not registered')+' · Android: '+(data.android?'Registered':'Not registered');
+    if(data.code)result.textContent='Share privately with '+memberLabel+': '+data.code;
+    else if(action==='release-device')result.textContent=platformLabel+(data.released?' released. The member can enroll again with their existing code.':' was not registered.');
+  }catch(e){result.textContent=e.message;}
+  finally{input.disabled=false;enrollmentActionBusy=false;}
 }
