@@ -294,18 +294,23 @@ async function init(){
   setup.style.display='none';
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-shell').style.display='none';
+  window.teamSyncStartupStarted?.();
+  window.teamSyncStartupWaiting=false;
+  retry.hidden=true;
+  title.textContent='Connecting to TeamSync.';
+  detail.textContent='Checking your connection.';
   function connectionError(message,heading){
     window.teamSyncStartupWaiting=true;
-    title.textContent=heading||(navigator.onLine===false?'You’re offline':'Can’t reach TeamSync');
+    title.textContent=heading||"Can't reach TeamSync";
     detail.textContent=message||'Check your connection and try again. Your enrollment is still saved on this device.';
     retry.hidden=false;
   }
-  if(navigator.onLine===false||!window.firebase?.firestore){connectionError();return;}
-  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  if(!window.firebase?.firestore){connectionError();return;}
   let roster,knownTeam=false;
   try{knownTeam=localStorage.getItem('teamsync.team-confirmed')==='1';}catch{}
   __fsErrors=[];
   try{
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     // Only a confirmed server roster can distinguish an empty team from an empty offline cache.
     let timer;
     try{

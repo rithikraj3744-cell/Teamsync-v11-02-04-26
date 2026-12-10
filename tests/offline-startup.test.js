@@ -18,13 +18,22 @@ function fixture(opts={}){
   clearRevokedDevice:()=>state.cleared++,showLogin:()=>state.login++};
  return {start:()=>vm.runInNewContext('let __fsErrors;let captainSetupReady=false;'+init+'\ninit()',env),ids,state,env};
 }
-test('offline member or unavailable Firebase never opens or clears captain setup',async()=>{
- for(const o of [{online:false},{noSdk:true}]){
-  const f=fixture({...o,device:{member:'42'},allowSetup:true});await f.start();
-  assert.equal(f.ids['setup-screen'].style.display,'none');
-  assert.equal(f.ids['net-retry'].hidden,false);
-  assert.equal(f.state.query.length,0);assert.equal(f.state.cleared,0);
- }
+test('unavailable Firebase shows Retry without clearing enrollment or opening signup',async()=>{
+ const f=fixture({noSdk:true,device:{member:'42'},allowSetup:true});await f.start();
+ assert.equal(f.ids['setup-screen'].style.display,'none');
+ assert.equal(f.ids['net-retry'].hidden,false);
+ assert.equal(f.state.query.length,0);assert.equal(f.state.cleared,0);
+});
+test('a false offline flag still attempts the server, and Retry stays hidden while waiting',async()=>{
+ let resolveRoster;
+ const f=fixture({online:false,device:{member:'42'},getRoster:()=>new Promise(resolve=>{resolveRoster=resolve;})});
+ const started=f.start();
+ assert.equal(f.ids['net-retry'].hidden,true);
+ assert.equal(f.state.query[0].source,'server');
+ resolveRoster({docs:[{id:'42',data:()=>({id:42,role:'member'})}]});
+ await started;
+ assert.equal(f.ids['net-loading'].removed,true);
+ assert.equal(f.state.restored,1);
 });
 test('slow or cached-empty roster shows retry, not signup or login',async()=>{
  for(const o of [{getRoster:()=>new Promise(()=>{}),fastTimeout:true},{cached:true,docs:[]}]){

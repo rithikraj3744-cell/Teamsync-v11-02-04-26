@@ -17,20 +17,22 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 </head>
 <body>
+<style>#net-retry[hidden]{display:none!important}</style>
 <section id="net-loading" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg,#141225);color:var(--t1,#fff);font:16px system-ui;text-align:center;padding:24px">
   <div style="max-width:350px"><h2 id="net-title">Connecting to TeamSync…</h2><p id="net-detail">Checking your connection.</p><button id="net-retry" type="button" class="btn btn-p" onclick="location.reload()" hidden>Retry</button></div>
 </section>
 <script>
 (function(){
-  function unavailable(knownOffline){
+  // This deadline covers scripts that never finish loading. The app takes
+  // over when it can try the actual TeamSync services.
+  const deadline=setTimeout(function(){
     if(!document.getElementById("net-loading"))return;
     window.teamSyncStartupWaiting=true;
-    document.getElementById("net-title").textContent=knownOffline?"You’re offline":"Still connecting to TeamSync";
+    document.getElementById("net-title").textContent="Can’t reach TeamSync";
     document.getElementById("net-detail").textContent="Check your connection and try again. Your enrollment is kept on this device.";
     document.getElementById("net-retry").hidden=false;
-  }
-  if(navigator.onLine===false)unavailable(true);
-  setTimeout(function(){if(document.readyState==="loading"||document.readyState==="interactive")unavailable(navigator.onLine===false);},8000);
+  },15000);
+  window.teamSyncStartupStarted=function(){clearTimeout(deadline);};
   window.addEventListener("online",function(){if(window.teamSyncStartupWaiting&&document.getElementById("net-loading"))location.reload();});
 })();
 </script>
@@ -384,7 +386,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script defer src="notifications-config.js"></script>
 <script defer src="team-activity.js?v=offline3"></script>
-<script defer src="app.js?v=offline3"></script>
+<script defer src="app.js?v=connect-first"></script>
 <script defer src="device-login.js?v=offline3"></script>
 <script defer src="surveys.js?v=push2"></script>
 <script defer src="survey-inbox.js?v=offline3"></script>
