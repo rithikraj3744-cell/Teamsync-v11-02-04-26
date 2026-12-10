@@ -15,18 +15,63 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+<style>
+#net-loading {
+  position:fixed; inset:0; z-index:9999; display:grid; place-items:center;
+  box-sizing:border-box; padding:24px; overflow:auto; text-align:center;
+  color:#f4f0ff; font:16px system-ui,sans-serif;
+  background:radial-gradient(ellipse at 50% 42%, #271b49 0%, #151126 42%, #0e0c19 78%);
+}
+.net-card {width:min(100%,380px)}
+.net-brand {margin:0 0 20px; color:#c9b9ef; font-size:.72rem; font-weight:760; letter-spacing:.22em}
+.net-art {position:relative; display:grid; place-items:center; width:132px; height:132px; margin:0 auto 22px}
+.net-orbit,.net-wave,.net-spin {position:absolute; inset:9px; border-radius:50%; pointer-events:none}
+.net-orbit {border:1px solid #65578b; opacity:.63}
+.net-wave {border:1px solid #b8a1fa; opacity:0; animation:net-pulse 2.8s ease-out infinite}
+.net-spin {animation:net-turn 2.35s linear infinite}
+.net-spin::before {content:''; position:absolute; left:50%; top:-3px; width:7px; height:7px; margin-left:-3px; border-radius:50%; background:#dac7ff; box-shadow:0 0 12px #ad88ff}
+.net-mark {display:grid; place-items:center; width:76px; height:76px; border:1px solid #6b5397; border-radius:23px; background:linear-gradient(150deg,#382762,#24193e); box-shadow:0 10px 45px #0a061b8f}
+.net-mark svg {display:block; width:51px; height:51px}
+#net-title {margin:0; color:#f8f5ff; font-size:clamp(1.35rem,5vw,1.85rem); font-weight:750; letter-spacing:-.027em}
+#net-detail {margin:8px auto 0; color:#c6bbdf; line-height:1.5; max-width:32ch; font-size:.95rem}
+#net-retry {margin-top:18px; background:#e4d8ff; color:#231638; min-height:44px; padding:9px 24px; border:0; border-radius:10px; font:700 .9rem system-ui,sans-serif}
+#net-retry:focus-visible {outline:2px solid #e4d8ff; outline-offset:4px}
+#net-retry[hidden] {display:none!important}
+#net-loading[data-state="retry"] :is(.net-spin,.net-wave) {display:none}
+@keyframes net-turn {to {transform:rotate(1turn)}}
+@keyframes net-pulse {0%{transform:scale(.86);opacity:.52} 75%,100%{transform:scale(1.19);opacity:0}}
+@media (prefers-reduced-motion:reduce) {
+  #net-loading :is(.net-spin,.net-wave) {animation:none}
+  #net-loading .net-wave {display:none}
+}
+</style>
 </head>
 <body>
-<style>#net-retry[hidden]{display:none!important}</style>
-<section id="net-loading" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg,#141225);color:var(--t1,#fff);font:16px system-ui;text-align:center;padding:24px">
-  <div style="max-width:350px"><h2 id="net-title">Connecting to TeamSync…</h2><p id="net-detail">Checking your connection.</p><button id="net-retry" type="button" class="btn btn-p" onclick="location.reload()" hidden>Retry</button></div>
+<section id="net-loading" data-state="connecting" role="status" aria-live="polite">
+  <div class="net-card">
+    <div class="net-art" aria-hidden="true">
+      <span class="net-wave"></span><span class="net-orbit"></span><span class="net-spin"></span>
+      <span class="net-mark">
+        <svg viewBox="0 0 192 192" focusable="false">
+          <defs><linearGradient id="net-logo" x2="0%" y2="100%"><stop stop-color="#e4b4f9"/><stop offset="1" stop-color="#a8b7ff"/></linearGradient></defs>
+          <path fill="url(#net-logo)" d="M33,42 H98 C87,49 82,56 78,68 H28 Z M131,31 L160,54 L131,80 V68 H122 C111,68 108,72 104,86 C99,106 83,119 64,119 H53 V131 L24,107 L53,82 V94 H63 C74,94 77,88 81,75 C87,53 103,42 123,42 H131 Z M160,63 C166,91 149,115 124,115 H122 V124 L103,107 L122,89 V98 H124 C139,98 146,86 146,76 Z M108,113 L92,123 L78,126 L73,163 H99 Z"/>
+        </svg>
+      </span>
+    </div>
+    <p class="net-brand">TEAMSYNC</p>
+    <h2 id="net-title">Connecting to TeamSync…</h2>
+    <p id="net-detail">Checking your connection.</p>
+    <button id="net-retry" type="button" onclick="location.reload()" hidden>Retry</button>
+  </div>
 </section>
 <script>
 (function(){
   // This deadline covers scripts that never finish loading. The app takes
   // over when it can try the actual TeamSync services.
   const deadline=setTimeout(function(){
-    if(!document.getElementById("net-loading"))return;
+    const panel=document.getElementById("net-loading");
+    if(!panel)return;
+    panel.dataset.state="retry";
     window.teamSyncStartupWaiting=true;
     document.getElementById("net-title").textContent="Can’t reach TeamSync";
     document.getElementById("net-detail").textContent="Check your connection and try again. Your enrollment is kept on this device.";
@@ -386,7 +431,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script defer src="notifications-config.js"></script>
 <script defer src="team-activity.js?v=offline3"></script>
-<script defer src="app.js?v=connect-first"></script>
+<script defer src="app.js?v=mobile-chat-startup"></script>
 <script defer src="device-login.js?v=offline3"></script>
 <script defer src="surveys.js?v=push2"></script>
 <script defer src="survey-inbox.js?v=offline3"></script>

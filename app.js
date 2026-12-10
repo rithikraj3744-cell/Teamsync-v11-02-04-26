@@ -295,11 +295,13 @@ async function init(){
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-shell').style.display='none';
   window.teamSyncStartupStarted?.();
+  panel.dataset.state='connecting';
   window.teamSyncStartupWaiting=false;
   retry.hidden=true;
-  title.textContent='Connecting to TeamSync.';
+  title.textContent='Connecting to TeamSync…';
   detail.textContent='Checking your connection.';
   function connectionError(message,heading){
+    panel.dataset.state='retry';
     window.teamSyncStartupWaiting=true;
     title.textContent=heading||"Can't reach TeamSync";
     detail.textContent=message||'Check your connection and try again. Your enrollment is still saved on this device.';
@@ -532,7 +534,7 @@ function buildNav(){
     ).join('')}
   </div>`).join('');
 
-  const bottomTabs = ['dash','surveys','tasks','leetcode'].map(id => tabs.find(tab => tab.id === id));
+  const bottomTabs = ['dash','surveys','tasks','announce'].map(id => tabs.find(tab => tab.id === id));
   const mobileNav = document.getElementById('mobile-nav');
   mobileNav.innerHTML = bottomTabs.map(t=>`
     <button class="mn-btn" id="mn-${t.id}" onclick="goTo('${t.id}')">

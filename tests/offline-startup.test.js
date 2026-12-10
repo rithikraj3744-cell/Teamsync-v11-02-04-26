@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const app=fs.readFileSync(require.resolve('../app.js'),'utf8');
 const init=app.split('let captainSetupReady=false;')[1].split('/*')[0];
 function fixture(opts={}){
- const ids={}; for(const id of ['setup-screen','login-screen','app-shell','net-loading','net-title','net-detail','net-retry','login-err'])ids[id]={style:{},remove(){this.removed=true;}};
+ const ids={}; for(const id of ['setup-screen','login-screen','app-shell','net-loading','net-title','net-detail','net-retry','login-err'])ids[id]={style:{},dataset:{},remove(){this.removed=true;}};
  const state={reloads:0,login:0,cleared:0,restored:0,query:[]};
  const docs=opts.docs??[{id:'42',data:()=>({id:42,role:'member',name:'Member'})}];
  const firebase={apps:[{}],firestore(){}};
