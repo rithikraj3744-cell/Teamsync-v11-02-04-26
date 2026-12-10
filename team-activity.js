@@ -1,0 +1,27 @@
+/* Numeric message and assignment IDs are creation timestamps in this project. */
+function teamActivity(member, tasks, chat, now = Date.now()) {
+  const recent = now - 86400000;
+  const alerts = [];
+  const me = String(member);
+  for (const task of tasks) {
+    if (String(task.memberId) !== me || task.status !== 'pending') continue;
+    const due = Date.parse(task.dueDate + 'T20:00:00+05:30');
+    if (due > now && due - now <= 2 * 3600000) {
+      alerts.push({key:'due-' + task.id, title:'Task due by 8 PM IST', body:task.text, screen:'tasks'});
+    } else if (+task.id >= recent) {
+      alerts.push({key:'task-' + task.id, title:'New task assignment', body:task.text, screen:'tasks'});
+    }
+  }
+  const day = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+  const midnight = Date.parse(day+'T00:00:00+05:30');
+  let routine = 0;
+  for (const msg of chat) {
+    if (String(msg.uid) === me) continue;
+    const direct = (msg.mentions || []).some(id=>String(id)===me) || String(msg.replyMember)===me;
+    if (direct && +msg.id >= recent) alerts.push({key:'message-'+msg.id,title:'Team chat · '+msg.uname,body:msg.text,screen:'announce'});
+    if (!direct && +msg.id >= midnight-86400000 && +msg.id < midnight) routine++;
+  }
+  if (routine) alerts.push({key:'digest-'+day,title:'Daily team digest',body:routine+' team chat update'+(routine===1?'':'s')+' yesterday.',screen:'announce'});
+  return alerts;
+}
+if(typeof module!=='undefined') module.exports={teamActivity};

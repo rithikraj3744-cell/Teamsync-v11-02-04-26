@@ -12,6 +12,8 @@ module.exports=async (req,res)=>{
     const portalURL=process.env.PORTAL_URL;
     if(!portalURL||new URL(portalURL).protocol!=='https:')throw new Error('PORTAL_URL must be an HTTPS URL');
     const result=await runSurveyReminders({db:admin.firestore(),messaging:admin.messaging(),portalURL});
-    return res.status(200).json(result);
+    const {sendScheduledActivity}=require('../lib/team-notifications');
+    const activitySent=await sendScheduledActivity(admin.firestore(),admin.messaging(),portalURL);
+    return res.status(200).json({...result,activitySent});
   }catch(error){console.error('Survey reminders failed',error);return res.status(500).json({error:'Survey reminder job failed'});}
 };

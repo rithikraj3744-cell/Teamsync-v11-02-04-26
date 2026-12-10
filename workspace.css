@@ -243,3 +243,13 @@ body button:disabled{opacity:.55;cursor:not-allowed}
 #theme-toggle .tt-thumb{background:var(--acc)!important;color:var(--on-accent)!important}
 .lc-av{background:var(--s3)!important;color:var(--acc)!important;border-color:var(--b2)!important}
 .lc-streak{color:var(--acc2)}
+@media(max-width:768px){
+ body #mobile-nav,body.light-mode #mobile-nav{display:grid;gap:2px;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--b1)}
+ body #mobile-nav button.mn-btn,body #mobile-nav button.mn-btn.active{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:49px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:12px;letter-spacing:0;text-transform:none}
+ #mobile-nav .mn-btn::after,#mobile-nav .mn-btn::before{display:none}
+ #mobile-nav .mn-icon{display:grid;place-items:center;width:44px;height:25px;border-radius:20px}
+ #mobile-nav .active .mn-icon{background:var(--s3);color:var(--acc)}
+ #mobile-nav .mn-btn>span:last-child{font-size:.65rem}
+}
+#team-alerts{max-height:45vh;overflow:auto}
+#team-alerts button{display:block;text-align:left;width:100%;margin:.4rem 0;white-space:normal}

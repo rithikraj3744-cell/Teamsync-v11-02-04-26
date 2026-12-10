@@ -30,6 +30,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  });
  await page.locator('#mlb-2').click();await page.locator('#login-code').fill('a'.repeat(32));await page.getByRole('button',{name:/^Sign In/}).click();
  await page.waitForFunction(()=>CU?.id===2&&!savedDevice().pending);
+ await page.evaluate(()=>{const now=Date.now();dailyTasks=[{id:now,memberId:2,status:'verified',text:'Reviewed slides',verifiedMs:now}];roadmaps=[{id:now,forId:2,title:'Prepare demo'}];leetcodeStats=[{memberId:2,easy:3,medium:1,lastSynced:new Date().toISOString()}];goTo('reports');createWeeklyDraft()});
+ assert.match(await page.locator('#rep-draft').inputValue(),/Reviewed slides/);assert.match(await page.locator('#rep-draft').inputValue(),/Prepare demo/);assert.match(await page.locator('#rep-draft').inputValue(),/4 problems solved in total/);
+ await page.locator('#rep-draft').fill('Reviewed slides. Blocker: waiting for feedback.');await page.evaluate(()=>submitReport());assert.match(await page.evaluate(()=>reports.at(-1).content),/waiting for feedback/);
  await page.evaluate(()=>goTo('surveys'));await page.getByRole('heading',{name:'Member status'}).waitFor();
  assert.equal(await page.locator('.survey-table tbody tr').count(),3);
  assert.equal(await page.getByRole('button',{name:'Mark as no survey',exact:true}).count(),0);

@@ -107,7 +107,10 @@ const NOTIFY_API = 'https://teamsyncv11.vercel.app/api/send-notification'; // �
 function androidSurveyPlugin(){ return window.Capacitor?.Plugins?.SurveyNotifications; }
 async function openAndroidReminder(){
   const plugin = androidSurveyPlugin();
-  if(CU && plugin && (await plugin.consumeTap()).opened){ changeSurveyDate(surveyToday()); goTo('surveys'); }
+  if(!CU || !plugin)return;
+  const tap=await plugin.consumeTap();
+  if(tap.screen && ['tasks','announce'].includes(tap.screen))goTo(tap.screen);
+  else if(tap.opened){changeSurveyDate(surveyToday()); goTo('surveys');}
 }
 window.addEventListener('teamSyncNotificationOpened', openAndroidReminder);
 async function initPushNotifications(showStatus=false){
@@ -455,7 +458,10 @@ function launchApp(initialTab = 'dash'){
   document.getElementById('app-shell').style.display='block';
   buildNav();
   updateTopbarUser();
-  goTo(initialTab);
+  const requested=new URLSearchParams(location.search).get('open');
+  goTo(['tasks','announce'].includes(requested)?requested:initialTab);
+  if(requested){const url=new URL(location.href);url.searchParams.delete('open');history.replaceState(null,'',url);}
+
   initPushNotifications();
   startMessagesLiveSync();
   startRoadmapsLiveSync();
@@ -475,6 +481,7 @@ function startMessagesLiveSync(){
   try{
     _msgUnsub = db().collection('messages').onSnapshot(snap => {
       messages = snap.docs.map(d => ({...d.data(), _fid: d.id}));
+      updateTeamAlerts();
       // Only re-render if the Announcements tab is the one currently visible
       const scEl = document.getElementById('sc-announce');
       if(scEl && scEl.classList.contains('active')) renderAnnounce();
@@ -1425,6 +1432,7 @@ async function postMsg(){
     const msg={
       id:Date.now(), uid:Number(CU.id), uname:CU.name, text:txt, time:nowStr(), pinned:false,
       mentions: mentions.map(m=>Number(m.id)),
+      replyMember: replyingTo?.uid ?? null,
       replyTo: replyingTo ? replyingTo.id : null
     };
     await saveDoc('messages', msg);
@@ -1449,18 +1457,6 @@ async function postMsg(){
       sendPushNotification({
         toIds:[...priorityIds],
         title: isReplyOnly ? `${CU.name} replied to you` : `${CU.name} tagged you`,
-        body: txt.slice(0,120),
-        type:'message',
-        extra:{ msgId: msg.id }
-      });
-    }
-    const rest = members
-      .filter(m=>Number(m.id)!==Number(CU.id) && !priorityIds.has(Number(m.id)))
-      .map(m=>Number(m.id));
-    if(rest.length){
-      sendPushNotification({
-        toIds: rest,
-        title: `New team message from ${CU.name}`,
         body: txt.slice(0,120),
         type:'message',
         extra:{ msgId: msg.id }
@@ -1532,17 +1528,42 @@ async function saveEditMsg(id){
    - Visible: only captain, vice, manager, strategist
    - Member can view their OWN reports
 ════════════════════════════════════════════════════════════ */
+function createWeeklyDraft(){
+  const end = new Date();
+  const start = new Date(end);
+  start.setHours(0,0,0,0);
+  start.setDate(start.getDate() - (start.getDay()+6)%7);
+  const uid = String(CU.id);
+  const mine = dailyTasks.filter(t=>String(t.memberId)===uid && t.status==='verified');
+  const verified = mine.filter(t=>t.verifiedMs >= start && t.verifiedMs <= end);
+  const legacy = mine.filter(t=>!t.verifiedMs && Number(t.id)>=start && Number(t.id)<=end);
+  const plans = roadmaps.filter(r=>String(r.forId)===uid && Number(r.id)>=start && Number(r.id)<=end);
+  const lc = leetcodeStats.find(r=>String(r.memberId)===uid);
+  const lines = ['Verified tasks', ...verified.concat(legacy).map(t=>'• '+t.text)];
+  if (!verified.length && !legacy.length) lines.push('No verified tasks recorded for this week.');
+  lines.push('', 'Roadmaps assigned this week', ...plans.map(r=>'• '+r.title));
+  if (!plans.length) lines.push('No new roadmap recorded.');
+  if (lc?.lastSynced) lines.push('', 'LeetCode snapshot', (Number(lc.easy||0)+Number(lc.medium||0)+Number(lc.hard||0))+' problems solved in total as of '+new Date(lc.lastSynced).toLocaleDateString('en-IN')+'.');
+  lines.push('', 'Blockers', '', 'Next week’s goals', '');
+  const editor=document.getElementById('rep-draft');
+  if(editor.value.trim() && !confirm('Replace your edited draft with a fresh activity summary?')) return;
+  editor.value=lines.join('\n');
+  const title=document.getElementById('rep-title');
+  if(!title.value) title.value='Weekly update · '+start.toLocaleDateString('en-IN')+' – '+end.toLocaleDateString('en-IN');
+  editor.focus();
+}
 function renderReports(){
   if(!CU)return;
   const canView=isSenior(CU.role);
   const body=document.getElementById('report-body');
 
   let html=`<div class="card"><div class="ct"><span class="cd" style="background:var(--acc2)"></span>Submit Weekly Report</div>
-    <div class="info-pill ip-info"><svg class="ui-icon" aria-hidden="true"><use href="#ui-file-text"></use></svg> Upload a .txt, .pptx, or .docx file — your weekly summary</div>
+    <div class="info-pill ip-info"><svg class="ui-icon" aria-hidden="true"><use href="#ui-file-text"></use></svg> Draft a report from your activity or upload an existing report.</div>
     <div class="fg">
       <div class="field"><label>Report Title</label><input id="rep-title" placeholder="Week 12 — Progress Update"></div>
-      <div class="field"><label>Upload File (.txt / .pptx / .docx) file size must be less than 1mb (use file compressor if needed)</label><input type="file" id="rep-file" accept=".txt,.pptx,.docx,.ppt,.doc"></div>
+      <div class="field"><label>Optional report file (.txt, .pptx, .docx)</label><input type="file" id="rep-file" accept=".txt,.pptx,.docx,.ppt,.doc"></div>
     </div>
+    <div class="field"><label for="rep-draft">Weekly update</label><button type="button" class="btn btn-s" onclick="createWeeklyDraft()">Draft from my activity</button><textarea id="rep-draft" rows="9" placeholder="Review your activity, add blockers and goals, then submit."></textarea></div>
     <div class="act"><button class="btn btn-p" onclick="submitReport()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-upload"></use></svg> Submit Report</button></div>
     <div id="rep-err" style="display:none;margin-top:14px;font-family:var(--mono,monospace);font-size:.72rem;color:#f87171;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-word;user-select:text"></div>
   </div>`;
@@ -1648,8 +1669,10 @@ async function submitReport(){
   const errBox=document.getElementById('rep-err');
   if(errBox){ errBox.style.display='none'; errBox.textContent=''; }
 
-  if(!fi.files.length){toast('Select a file','err');return}
-  const file=fi.files[0];
+  const draft=v('rep-draft');
+  if(!fi.files.length&&!draft){toast('Write a weekly update or select a file','err');return}
+  if(fi.files.length&&draft){toast('Submit the draft or the file separately','err');return}
+  const file=fi.files[0] || new File([draft],'weekly-update.txt',{type:'text/plain'});
   const ext=file.name.split('.').pop().toLowerCase();
   const allowed=['txt','pptx','ppt','docx','doc'];
   if(!allowed.includes(ext)){toast('Only .txt, .pptx or .docx files allowed','err');return}
@@ -4141,10 +4164,15 @@ async function assignTask(){
     };
     await saveDoc('dailyTasks',task);
     dailyTasks.push(task);
+    notifyTaskAssignment(task);
     saved++;
   }
   toast(`✅ Task assigned to ${saved} member${saved>1?'s':''}`);
   renderTasks();
+}
+
+function notifyTaskAssignment(task){
+  sendPushNotification({toIds:[task.memberId],title:"New task assignment",body:task.text,type:"task",extra:{taskId:task.id}});
 }
 
 async function addSubTask(domId,mid){
@@ -4167,6 +4195,7 @@ async function addSubTask(domId,mid){
   };
   await saveDoc('dailyTasks',task);
   dailyTasks.push(task);
+  notifyTaskAssignment(task);
   inp.value='';
   toast('Task added!');
   renderTasks();
@@ -4295,6 +4324,7 @@ async function tlVerifyTask(tid){
   if(!t||t.status!=='submitted')return;
   t.status='verified';
   t.verifiedAt=nowStr();
+  t.verifiedMs=Date.now();
   t.tlNote=t.tlNote||null;
   await saveDoc('dailyTasks',t);
   toast('✅ Task verified as complete!');
@@ -4630,6 +4660,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 function syncStatusBar(isLight){
   try{
     if(!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return;
+    const native=window.Capacitor.Plugins?.SurveyNotifications;
+    if(native?.setAppearance){native.setAppearance({light:isLight}).catch(console.warn);return;}
     const SB = window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
     if(!SB) return;
     // Light theme = light background, so status bar icons need to be DARK (and vice versa)

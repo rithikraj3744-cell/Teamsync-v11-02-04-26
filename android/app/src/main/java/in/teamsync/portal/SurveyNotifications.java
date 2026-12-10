@@ -17,6 +17,17 @@ public class SurveyNotifications extends Plugin {
     static final int JOB = 3010;
     static final long INTERVAL = 30 * 60 * 1000L;
 
+    @PluginMethod public void setAppearance(PluginCall call) {
+        boolean light=Boolean.TRUE.equals(call.getBoolean("light"));
+        getActivity().runOnUiThread(()->{
+            android.view.Window window=getActivity().getWindow();
+            androidx.core.view.WindowInsetsControllerCompat bars=androidx.core.view.WindowCompat.getInsetsController(window,window.getDecorView());
+            bars.setAppearanceLightStatusBars(light);
+            bars.setAppearanceLightNavigationBars(light);
+            window.setStatusBarColor(android.graphics.Color.parseColor(light?"#FFFFFF":"#1A1928"));
+            call.resolve();
+        });
+    }
     @PluginMethod public void enable(PluginCall call) {
         String member = call.getString("member", "");
         if (member.isEmpty()) { call.reject("Sign in to enable reminders."); return; }
@@ -59,13 +70,15 @@ public class SurveyNotifications extends Plugin {
     private static void clear(Context ctx) {
         ctx.getSharedPreferences("survey",0).edit().clear().apply();
         ctx.getSystemService(JobScheduler.class).cancel(JOB);
-        ctx.getSystemService(NotificationManager.class).cancel(JOB);
+        ctx.getSystemService(NotificationManager.class).cancelAll();
     }
     @PluginMethod public void consumeTap(PluginCall call) {
         android.content.Intent intent=getActivity().getIntent();
+        String screen=intent.getStringExtra("teamScreen");
         boolean opened="in.teamsync.portal.SURVEY".equals(intent.getAction());
+        intent.removeExtra("teamScreen");
         if(opened) intent.setAction(android.content.Intent.ACTION_MAIN);
-        call.resolve(new JSObject().put("opened",opened));
+        call.resolve(new JSObject().put("opened",opened).put("screen",screen));
     }
     @PluginMethod public void disable(PluginCall call) { clear(getContext()); call.resolve(); }
     @PluginMethod public void dismiss(PluginCall call) { getContext().getSystemService(NotificationManager.class).cancel(JOB); call.resolve(); }

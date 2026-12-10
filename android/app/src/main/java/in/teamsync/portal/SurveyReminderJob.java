@@ -51,10 +51,39 @@ public class SurveyReminderJob extends JobService {
             c.setConnectTimeout(10000); c.setReadTimeout(10000);
             c.setRequestMethod("POST"); c.setDoOutput(true);
             c.setRequestProperty("Content-Type","application/json");
-            JSONObject payload=new JSONObject().put("action","resume").put("member",member).put("platform","android").put("secret",secret);
+            JSONObject payload=new JSONObject().put("action","activity").put("member",member).put("platform","android").put("secret",secret);
             try(OutputStream out=c.getOutputStream()){out.write(payload.toString().getBytes("UTF-8"));}
-            return c.getResponseCode()==200;
+            if(c.getResponseCode()!=200)return false;
+            try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
+                StringBuilder json=new StringBuilder();String line;
+                while((line=r.readLine())!=null)json.append(line);
+                deliverActivity(member,new JSONObject(json.toString()).optJSONArray("alerts"));
+            }
+            return true;
         } finally {c.disconnect();}
+    }
+    private void deliverActivity(String member,JSONArray alerts) throws Exception {
+        SharedPreferences prefs=getSharedPreferences("survey",0);
+        NotificationManager manager=getSystemService(NotificationManager.class);
+        if(alerts==null || !manager.areNotificationsEnabled())return;
+        for(int i=0;i<alerts.length();i++){
+            if(Thread.currentThread()!=worker || !member.equals(prefs.getString("member","")))return;
+            JSONObject a=alerts.getJSONObject(i);
+            String key=a.getString("key");
+            if(prefs.contains("seen:"+key))continue;
+            boolean digest=key.startsWith("digest-");
+            String channel=digest?"team_digest":"team_priority";
+            if(Build.VERSION.SDK_INT>=26){
+                manager.createNotificationChannel(new NotificationChannel(channel,digest?"Daily team digest":"Assignments, mentions and deadlines",digest?NotificationManager.IMPORTANCE_LOW:NotificationManager.IMPORTANCE_DEFAULT));
+                if(manager.getNotificationChannel(channel).getImportance()==NotificationManager.IMPORTANCE_NONE)continue;
+            }
+            Intent open=new Intent(this,MainActivity.class).putExtra("teamScreen",a.getString("screen")).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent tap=PendingIntent.getActivity(this,key.hashCode(),open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            manager.notify(key,1,new NotificationCompat.Builder(this,channel).setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(a.getString("title")).setContentText(a.getString("body")).setContentIntent(tap).setAutoCancel(true).build());
+            prefs.edit().putLong("seen:"+key,System.currentTimeMillis()).apply();
+        }
+        for(String key:prefs.getAll().keySet())if(key.startsWith("seen:") && System.currentTimeMillis()-prefs.getLong(key,0)>3*86400000L)prefs.edit().remove(key).apply();
     }
     private void check() throws Exception {
         SharedPreferences prefs=getSharedPreferences("survey",0);

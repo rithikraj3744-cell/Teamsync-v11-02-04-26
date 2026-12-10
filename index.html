@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="icon" type="image/png" href="/teamsync-icon.png?v=1.7.0">
-<link rel="apple-touch-icon" href="/teamsync-icon.png?v=1.7.0">
+<link rel="icon" type="image/png" href="/teamsync-icon.png?v=1.8.0">
+<link rel="apple-touch-icon" href="/teamsync-icon.png?v=1.8.0">
   <title>TeamSync — College Group Manager</title>
 
   <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="workspace.css?v=1.7.0">
+<link rel="stylesheet" href="workspace.css?v=1.8.0">
 
 <!-- ══════════ FIREBASE COMPAT SDK (v9 compat — works as normal script tags) ══════════ -->
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -355,7 +355,8 @@
 </div>
 
 <dialog id="survey-inbox" aria-labelledby="survey-inbox-heading">
-  <div class="inbox-heading"><h2 id="survey-inbox-heading">Survey notifications</h2><button class="btn btn-s btn-sm" onclick="document.getElementById('survey-inbox').close()">Close</button></div>
+  <div class="inbox-heading"><h2 id="survey-inbox-heading">Team notifications</h2><button class="btn btn-s btn-sm" onclick="document.getElementById('survey-inbox').close()">Close</button></div>
+  <div id="team-alerts"></div>
   <p id="survey-inbox-status" role="status"></p>
   <button id="inbox-view-survey" class="btn btn-p" hidden onclick="document.getElementById('survey-inbox').close();changeSurveyDate(surveyToday());goTo('surveys')">View today’s survey</button>
 </dialog>
@@ -364,7 +365,8 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script src="notifications-config.js"></script>
-<script src="app.js?v=1.7.0"></script>
+<script src="team-activity.js"></script>
+<script src="app.js?v=1.8.0"></script>
 <script src="device-login.js"></script>
 <script src="surveys.js"></script>
 <script src="survey-inbox.js"></script>

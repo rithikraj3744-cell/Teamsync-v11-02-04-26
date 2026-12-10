@@ -4,6 +4,7 @@ let inboxSession = null;
 let inboxTimer = null;
 
 function openSurveyInbox() {
+  paintTeamActivity();
   surveyInboxTick();
   document.getElementById('survey-inbox').showModal();
 }
@@ -51,7 +52,17 @@ function startSurveyInbox() {
   watch(db().collection('surveyCompletions').doc(day + '_' + encodeURIComponent(member)), value => {
     session.completed = Boolean(value?.completed);
   });
-  inboxTimer = setInterval(surveyInboxTick, 15000);
+  session.taskGroups=new Map();
+  session.notified=new Set();
+  try {session.notified=new Set(JSON.parse(localStorage.getItem('team-alerts.'+member)) || []);} catch {}
+  for(const id of new Set([member,Number(member)])){
+    session.subscriptions.push(db().collection('dailyTasks').where('memberId','==',id).onSnapshot(snap=>{
+      if(session!==inboxSession)return;
+      session.taskGroups.set(id,snap.docs.map(d=>d.data()));
+      updateTeamAlerts();
+    },console.warn));
+  }
+  inboxTimer = setInterval(()=>{surveyInboxTick();updateTeamAlerts();}, 15000);
   document.addEventListener('visibilitychange', surveyInboxTick);
 }
 
@@ -80,4 +91,32 @@ function surveyInboxTick() {
   session.lastReminder = now;
   try { localStorage.setItem(key, JSON.stringify({day: session.day, time: now})); } catch {}
   toast('Survey reminder: ' + survey.title + '. Open the notification bell to check in.');
+}
+function currentTeamActivity(){
+  const groups=inboxSession?.taskGroups;
+  return teamActivity(CU.id,groups?.size ? [...groups.values()].flat() : dailyTasks,messages);
+}
+function updateTeamAlerts(){
+  const session=inboxSession;
+  if(!CU || !session?.notified || document.hidden)return;
+  const alerts=currentTeamActivity();
+  const fresh=alerts.filter(a=>!session.notified.has(a.key));
+  if(fresh.length) {
+    for(const a of fresh)session.notified.add(a.key);
+    try {localStorage.setItem('team-alerts.'+session.member,JSON.stringify([...session.notified].slice(-400)));}catch{}
+    toast(fresh.length===1?fresh[0].title+' · '+fresh[0].body:fresh.length+' new team updates. Open the notification bell.');
+  }
+  if(document.getElementById('survey-inbox').open)paintTeamActivity();
+}
+function paintTeamActivity() {
+  const host=document.getElementById('team-alerts');
+  host.replaceChildren();
+  if(!CU)return;
+  for(const a of currentTeamActivity()){
+    const button=document.createElement('button');
+    button.className='btn btn-s';
+    button.textContent=a.title+' · '+a.body;
+    button.onclick=()=>{document.getElementById('survey-inbox').close();goTo(a.screen)};
+    host.append(button);
+  }
 }

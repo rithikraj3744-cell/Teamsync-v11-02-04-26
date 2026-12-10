@@ -11,9 +11,14 @@ module.exports=async(req,res)=>{
   try {
     if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
     const {action,member,platform,secret,code,target}=req.body||{};
-    if(!['enroll','resume','issue','reset'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
+    if(!['enroll','resume','issue','reset','activity'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
     const auth=admin.auth();
     if(!await deviceAccess(auth,{member,platform,secret,code},action==='enroll'))return res.status(403).json({error:'Enrollment is invalid or already used on this platform. Ask your team manager.'});
+    if(action==='activity'){
+      const {memberActivity,recentTeamChat}=require('../lib/team-notifications');
+      const db=admin.firestore(),now=Date.now();
+      return res.json({alerts:await memberActivity(db,member,now,await recentTeamChat(db,now))});
+    }
     if(action==='issue'||action==='reset'){
       const managers=['1785208893127']; // RITHIKRAJ A, verified against the team roster.
       if(!managers.includes(member))return res.status(403).json({error:'Team manager permission required.'});
