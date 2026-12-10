@@ -10,13 +10,27 @@ function openSurveyInbox() {
 }
 
 function paintInbox(text, pending = false) {
-  document.getElementById('survey-inbox-status').textContent = text;
-  const dot = document.getElementById('survey-bell-dot');
-  if (!pending && !dot.hidden) androidSurveyPlugin()?.dismiss().catch(console.warn);
-  dot.hidden = !pending;
-  document.getElementById('inbox-view-survey').hidden = !pending;
-  document.getElementById('survey-bell').setAttribute('aria-label', pending
-    ? 'Survey notifications, one pending survey' : 'Survey notifications');
+  const view = document.getElementById('inbox-view-survey');
+  if (!pending && !view.hidden) androidSurveyPlugin()?.dismiss().catch(console.warn);
+  view.hidden = !pending;
+  if (inboxSession) inboxSession.surveyNotice = text;
+  refreshInboxStatus();
+}
+
+function refreshInboxStatus(alerts = CU && inboxSession ? currentTeamActivity() : []) {
+  const surveyNotice = inboxSession?.surveyNotice;
+  const pending = !document.getElementById('inbox-view-survey').hidden;
+  const count = alerts.length + Number(pending);
+  const status = document.getElementById('survey-inbox-status');
+  status.textContent = pending ? surveyNotice : alerts.length ? '' : (
+    surveyNotice === undefined ? 'Checking for notifications…' :
+    inboxSession?.failed ? 'Could not check for all notifications. Refresh to try again.' :
+    'No new notifications.'
+  );
+  status.hidden = !status.textContent;
+  document.getElementById('survey-bell-dot').hidden = !count;
+  document.getElementById('survey-bell').setAttribute('aria-label', count
+    ? 'Team notifications, ' + count + (count === 1 ? ' update' : ' updates') : 'Team notifications');
 }
 
 function stopSurveyInbox() {
@@ -26,7 +40,7 @@ function stopSurveyInbox() {
   clearInterval(inboxTimer);
   document.removeEventListener('visibilitychange', surveyInboxTick);
   document.getElementById('survey-inbox').close();
-  paintInbox('Checking today’s survey…');
+  paintInbox();
 }
 
 function startSurveyInbox() {
@@ -44,7 +58,7 @@ function startSurveyInbox() {
     }, () => {
       if (inboxSession !== session) return;
       session.failed = true;
-      paintInbox('Survey reminders could not sync. Refresh the portal to reconnect.');
+      paintInbox('');
     });
     session.subscriptions.push(unsubscribe);
   }
@@ -77,11 +91,11 @@ function surveyInboxTick() {
   if (surveyToday() !== session.day) return startSurveyInbox();
   if (session.failed || session.survey === undefined || session.completed === undefined) return;
   const survey = session.survey;
-  if (survey?.state !== 'active') return paintInbox('There is no active survey today.');
+  if (survey?.state !== 'active') return paintInbox('');
   if (!survey.roster?.some(member => String(member.id) === session.member)) {
-    return paintInbox('You have no assigned survey today.');
+    return paintInbox('');
   }
-  if (session.completed) return paintInbox('You marked today’s survey complete.');
+  if (session.completed) return paintInbox('');
   paintInbox(`${survey.title} is waiting for your completion. Due at ${surveyTime(survey.deadline)} IST.`, true);
   if (document.hidden) return;
 
@@ -103,21 +117,24 @@ function currentTeamActivity(){
 }
 function updateTeamAlerts(){
   const session=inboxSession;
-  if(!CU || !session?.notified || document.hidden)return;
+  if(!CU || !session?.notified)return;
   const alerts=currentTeamActivity();
+  refreshInboxStatus(alerts);
+  if(document.hidden)return;
   const fresh=alerts.filter(a=>!session.notified.has(a.key));
   if(fresh.length) {
     for(const a of fresh)session.notified.add(a.key);
     try {localStorage.setItem('team-alerts.'+session.member,JSON.stringify([...session.notified].slice(-400)));}catch{}
     toast(fresh.length===1?fresh[0].title+' · '+fresh[0].body:fresh.length+' new team updates. Open the notification bell.');
   }
-  if(document.getElementById('survey-inbox').open)paintTeamActivity();
+  if(document.getElementById('survey-inbox').open)paintTeamActivity(alerts);
 }
-function paintTeamActivity() {
+function paintTeamActivity(alerts = CU ? currentTeamActivity() : []) {
   const host=document.getElementById('team-alerts');
   host.replaceChildren();
   if(!CU)return;
-  for(const a of currentTeamActivity()){
+  refreshInboxStatus(alerts);
+  for(const a of alerts){
     const button=document.createElement('button');
     button.className='btn btn-s';
     button.textContent=a.title+' · '+a.body;
