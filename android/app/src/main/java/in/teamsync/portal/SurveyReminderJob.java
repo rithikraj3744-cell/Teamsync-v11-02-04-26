@@ -93,7 +93,7 @@ public class SurveyReminderJob extends JobService {
             JSONObject a = alerts.optJSONObject(i);
             if (a == null) continue;
             TeamNotificationDelivery.post(this, member, secret, a.optString("key"), a.optString("screen"),
-                a.optString("title"), a.optString("body"), 0);
+                a.optString("title"), a.optString("body"));
         }
         if (!active(params, member, secret) || !result.has("survey")) return;
         JSONObject survey = result.optJSONObject("survey");
@@ -105,6 +105,6 @@ public class SurveyReminderJob extends JobService {
         if (!day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) return;
         TeamNotificationDelivery.post(this, member, secret, "survey-" + day, "surveys",
             "Daily survey reminder", survey.optString("title", "Your survey") +
-            " is pending. Open TeamSync to check in.", SurveyNotifications.INTERVAL);
+            " is pending. Open TeamSync to check in.");
     }
 }

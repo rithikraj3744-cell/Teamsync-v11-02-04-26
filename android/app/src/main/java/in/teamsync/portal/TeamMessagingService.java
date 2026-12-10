@@ -22,6 +22,6 @@ public final class TeamMessagingService extends FirebaseMessagingService {
         if (requested == null && "message".equals(type)) requested = "announce";
         if (requested == null && "survey".equals(type)) requested = "surveys";
         TeamNotificationDelivery.post(this, member, p.getString("secret", ""), data.get("alertKey"),
-            requested, data.get("title"), data.get("body"), 0);
+            requested, data.get("title"), data.get("body"));
     }
 }

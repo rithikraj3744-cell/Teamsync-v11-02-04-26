@@ -45,15 +45,20 @@ final class TeamNotificationDelivery {
     }
 
     static synchronized void post(Context ctx, String member, String secret, String key,
-                                  String requestedScreen, String title, String body, long repeatAfter) {
+                                  String requestedScreen, String title, String body) {
+        key = TeamNotificationKey.canonical(key);
         if (!matches(ctx, member, secret) || !allowed(ctx) || key == null ||
-            !key.matches("[a-zA-Z0-9:_-]{1,150}") || title == null || title.trim().isEmpty()) return;
+            title == null || title.trim().isEmpty()) return;
         SharedPreferences p = prefs(ctx);
         long now = System.currentTimeMillis();
+        boolean survey = TeamNotificationKey.isSurvey(key);
         long seen = p.getLong("seen:" + key, 0);
-        if (seen != 0 && (repeatAfter == 0 || now - seen < repeatAfter)) return;
-
-        boolean survey = key.startsWith("survey-");
+        if (survey) {
+            // Upgrades must remember a survey already delivered with the old publish key.
+            String date = key.substring("survey-".length());
+            seen = Math.max(seen, p.getLong("seen:survey-published-" + date, 0));
+        }
+        if (!TeamNotificationKey.shouldAlert(key, seen, now)) return;
         boolean digest = key.startsWith("digest-");
         String channel = survey ? SurveyNotifications.CHANNEL : digest ? DIGEST :
             key.startsWith("message-") ? CHAT : PRIORITY;
@@ -70,9 +75,10 @@ final class TeamNotificationDelivery {
         PendingIntent tap = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String text = body == null ? "" : limit(body, 400);
         NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, channel)
-            .setSmallIcon(survey ? android.R.drawable.ic_popup_reminder : android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_teamsync_notification)
             .setContentTitle(limit(title, 120)).setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(tap).setAutoCancel(true)
+            .setOnlyAlertOnce(!survey)
             .setPriority(digest ? NotificationCompat.PRIORITY_LOW : channel.equals(CHAT) ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT);
         try {
             if (survey) nm.notify(SurveyNotifications.JOB, n.build());

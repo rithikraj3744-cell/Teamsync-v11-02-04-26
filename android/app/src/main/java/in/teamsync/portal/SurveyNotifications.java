@@ -17,7 +17,6 @@ public class SurveyNotifications extends Plugin {
     static final int JOB = 3010;
     private static final int IMMEDIATE_JOB = 3011;
     private static final long POLL_INTERVAL = 15 * 60 * 1000L;
-    static final long INTERVAL = 30 * 60 * 1000L;
 
     @PluginMethod public void setAppearance(PluginCall call) {
         boolean light=Boolean.TRUE.equals(call.getBoolean("light"));
