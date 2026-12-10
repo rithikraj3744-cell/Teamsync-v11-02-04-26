@@ -11,13 +11,20 @@ module.exports=async(req,res)=>{
   try {
     if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
     const {action,member,platform,secret,code,target,targetPlatform}=req.body||{};
-    if(!['enroll','resume','issue','reset','activity','enrollment-status','release-device'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
+    if(!['enroll','resume','issue','reset','activity','register-notifications','unregister-notifications','enrollment-status','release-device'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
     const auth=admin.auth();
     if(!await deviceAccess(auth,{member,platform,secret,code},action==='enroll'))return res.status(403).json({error:'Enrollment is invalid or already used on this platform. Ask your team manager.'});
+    if(action==='register-notifications'||action==='unregister-notifications'){
+      const db=admin.firestore();
+      if(!(await db.collection('members').doc(member).get()).exists)return res.status(403).json({error:'Member not found.'});
+      const {register}=require('../lib/push-devices');
+      if(!await register(db,{member,platform,secret,token:req.body.token},action==='unregister-notifications'))return res.status(400).json({error:'Invalid notification token.'});
+      return res.json({registered:action==='register-notifications'});
+    }
     if(action==='activity'){
-      const {memberActivity,recentTeamChat}=require('../lib/team-notifications');
+      const {memberActivity,recentTeamChat,pendingSurvey}=require('../lib/team-notifications');
       const db=admin.firestore(),now=Date.now();
-      return res.json({alerts:await memberActivity(db,member,now,await recentTeamChat(db,now))});
+      const [alerts,survey]=await Promise.all([recentTeamChat(db,now).then(chat=>memberActivity(db,member,now,chat)),pendingSurvey(db,member,now)]); return res.json({alerts,survey});
     }
     if(['issue','reset','enrollment-status','release-device'].includes(action)){
       const managers=['1785208893127']; // RITHIKRAJ A, verified against the team roster.

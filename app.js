@@ -109,7 +109,8 @@ async function openAndroidReminder(){
   const plugin = androidSurveyPlugin();
   if(!CU || !plugin)return;
   const tap=await plugin.consumeTap();
-  if(tap.screen && ['tasks','announce'].includes(tap.screen))goTo(tap.screen);
+  if(tap.screen==='surveys'){changeSurveyDate(surveyToday());goTo('surveys');}
+  else if(tap.screen && ['tasks','announce','roadmap'].includes(tap.screen))goTo(tap.screen);
   else if(tap.opened){changeSurveyDate(surveyToday()); goTo('surveys');}
 }
 window.addEventListener('teamSyncNotificationOpened', openAndroidReminder);
@@ -120,7 +121,7 @@ async function initPushNotifications(showStatus=false){
     if(surveyPlugin){
       await openAndroidReminder();
       await surveyPlugin.enable({member:String(CU.id),secret:savedDevice()?.secret});
-      if(showStatus) toast('Android survey reminders enabled.');
+      if(showStatus) toast('TeamSync notifications enabled.');
       return;
     }
     const P = window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
@@ -150,28 +151,23 @@ async function initPushNotifications(showStatus=false){
   }catch(e){ toast(e.message || 'Could not enable Android notifications.','err'); }
 }
 
-/* Store this device's FCM token against the current user in Firestore */
+/* Register this token to the current enrolled installation, not the whole member. */
 async function saveFcmToken(token){
-  if(!CU || !token) return;
-  try{
-    await db().collection('fcmTokens').doc(String(CU.id)).set({
-      uid: Number(CU.id), name: CU.name, token, updatedAt: nowStr()
-    }, { merge:true });
-    return true;
-  }catch(e){ console.error('saveFcmToken failed', e); return false; }
+  const device=savedDevice();
+  if(!CU||!token||!device||device.pending||device.member!==String(CU.id))return false;
+  try{ return (await accessRequest('register-notifications',device,{token})).registered===true; }
+  catch(e){ console.warn('Could not register TeamSync notifications.');return false; }
 }
-
 /* Ask the Vercel proxy to push a notification to one or more member ids.
    Fails silently (network/proxy issues shouldn't block the in-app action). */
-async function sendPushNotification({ toIds, title, body, type, extra }){
-  if(!toIds || !toIds.length) return;
+async function sendPushNotification({type,extra={}}){
+  const device=savedDevice();
+  const id=extra.msgId||extra.taskId||extra.roadmapId||extra.date;
+  if(!CU||!device||device.pending||!id)return;
   try{
-    await fetch(NOTIFY_API, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ toIds, title, body, type, extra: extra||{} })
-    });
-  }catch(e){ console.error('sendPushNotification failed', e); }
+    const response=await fetch(NOTIFY_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({member:device.member,platform:device.platform,secret:device.secret,type,id:String(id),mode:extra.mode})});
+    if(!response.ok)console.warn('TeamSync notification request failed',response.status);
+  }catch(e){console.warn('TeamSync notification service unavailable');}
 }
 
 /* ── Convert a Blob to a base64 string (no data: prefix) — used for native file saving ── */
@@ -441,6 +437,7 @@ async function doLogin(){
 async function doLogout(){
   clearInterval(deviceCheckTimer);
   if(androidSurveyPlugin()) await androidSurveyPlugin().disable();
+  else if(savedDevice()?.platform==='web') await accessRequest('unregister-notifications',savedDevice()).catch(()=>{});
   CU=null;
   stopLiveSync();
   sessionStorage.removeItem('tsync_uid');
@@ -459,10 +456,11 @@ function launchApp(initialTab = 'dash'){
   buildNav();
   updateTopbarUser();
   const requested=new URLSearchParams(location.search).get('open');
-  goTo(['tasks','announce'].includes(requested)?requested:initialTab);
+  goTo(['tasks','announce','roadmap','surveys'].includes(requested)?requested:initialTab);
   if(requested){const url=new URL(location.href);url.searchParams.delete('open');history.replaceState(null,'',url);}
 
   initPushNotifications();
+  if(!isNativeApp()&&window.Notification?.permission==='granted'&&window.TEAMSYNC_WEB_PUSH_KEY)void enableSurveyNotifications(false);
   startMessagesLiveSync();
   startRoadmapsLiveSync();
   startSurveySync();
@@ -1458,22 +1456,7 @@ async function postMsg(){
     toast('Message posted!');
     renderAnnounce();
 
-    /* ── Push notifications: mentioned/replied-to users get a priority ping,
-       everyone else gets a lighter "new message" ping ── */
-    const priorityIds = new Set();
-    mentions.forEach(m=>{ if(Number(m.id)!==Number(CU.id)) priorityIds.add(Number(m.id)); });
-    if(replyingTo && Number(replyingTo.uid)!==Number(CU.id)) priorityIds.add(Number(replyingTo.uid));
-
-    if(priorityIds.size){
-      const isReplyOnly = !mentions.length;
-      sendPushNotification({
-        toIds:[...priorityIds],
-        title: isReplyOnly ? `${CU.name} replied to you` : `${CU.name} tagged you`,
-        body: txt.slice(0,120),
-        type:'message',
-        extra:{ msgId: msg.id }
-      });
-    }
+    void sendPushNotification({type:'message',extra:{msgId:msg.id}});
   } finally {
     _postingMsg = false;
     if(postBtn) postBtn.disabled = false;
@@ -3426,7 +3409,7 @@ async function taskHelp(tid,reply){
         tx.update(ref,{helpRequest:note,helpAt:Date.now(),helpRecipient:String(lead),helpReply:''});
       }
     });
-    sendPushNotification({toIds:[reply?t.memberId:lead],title:reply?'Your lead replied':'A member needs help',body:note,type:'task',extra:{taskId:tid}});
+    sendPushNotification({toIds:[reply?t.memberId:lead],title:reply?'Your lead replied':'A member needs help',body:note,type:'task',extra:{taskId:tid,mode:reply?'reply':'help'}});
     toast(reply?'Reply sent.':'Help request sent.');
     await renderTasks();
   }catch(error){toast(error.message,'err');}
@@ -4211,7 +4194,7 @@ async function assignTask(){
 }
 
 function notifyTaskAssignment(task){
-  sendPushNotification({toIds:[task.memberId],title:"New task assignment",body:task.text,type:"task",extra:{taskId:task.id}});
+  sendPushNotification({toIds:[task.memberId],title:"New task assignment",body:task.text,type:"task",extra:{taskId:task.id,mode:'assignment'}});
 }
 
 async function addSubTask(domId,mid){

@@ -113,7 +113,7 @@ function surveyInboxTick() {
 }
 function currentTeamActivity(){
   const groups=inboxSession?.taskGroups;
-  return teamActivity(CU.id,groups?.size ? [...new Map([...groups.values()].flat().map(t=>[String(t.id),t])).values()] : dailyTasks,messages);
+  return teamActivity(CU.id,groups?.size ? [...new Map([...groups.values()].flat().map(t=>[String(t.id),t])).values()] : dailyTasks,messages,Date.now(),roadmaps);
 }
 function updateTeamAlerts(){
   const session=inboxSession;

@@ -30,5 +30,12 @@
     {
       "handle": "filesystem"
     }
-  ]
+  ],
+  "schedules": {
+    "team-notifications": {
+      "path": "/api/survey-reminders",
+      "schedule": "*/30 * * * *",
+      "requestMethod": "GET"
+    }
+  }
 }

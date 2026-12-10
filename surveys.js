@@ -76,6 +76,7 @@ async function publishSurvey(event){
     const ref=db().collection('dailySurveys').doc(date);
     await db().runTransaction(async tx=>{const old=await tx.get(ref);if(old.exists&&old.data().state!=='none')throw new Error('exists');tx.set(ref,{state:'active',date,title,url,deadline,createdAt:Date.now(),createdBy,roster});});
     toast('Daily survey published.');
+    void sendPushNotification({type:'survey',extra:{date}});
   }catch(e){toast(e.message==='exists'?'A survey already exists for this date.':'Could not publish. Check your connection and permissions.');}
   finally{surveyBusy=false;renderSurveys();}
 }
@@ -105,19 +106,19 @@ async function markNoSurvey(){
   catch(e){toast('Could not save. Please try again.');}
   finally{surveyBusy=false;renderSurveys();}
 }
-async function enableSurveyNotifications(){
+async function enableSurveyNotifications(showStatus=true){
   if(!CU)return;
-  if(isNativeApp()){await initPushNotifications(true);return;}
+  if(isNativeApp()){await initPushNotifications(showStatus);return;}
   if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('Push notifications are not supported in this browser.');return;}
   if(!window.TEAMSYNC_WEB_PUSH_KEY){toast('In-app reminders are on. Browser push has not been configured for this portal.');return;}
   try{
-    const permission=await Notification.requestPermission();
+    const permission=Notification.permission==='granted'?'granted':showStatus?await Notification.requestPermission():Notification.permission;
     if(permission!=='granted'){toast('Notifications are blocked. Enable them in your browser site settings.');return;}
     const registration=await navigator.serviceWorker.register('firebase-messaging-sw.js');
     const token=await firebase.messaging().getToken({vapidKey:window.TEAMSYNC_WEB_PUSH_KEY,serviceWorkerRegistration:registration});
     if(!token)throw new Error('No token');
-    if(!await saveFcmToken(token))throw new Error('Token registration failed');toast('Notifications enabled on this device.');
-  }catch(e){toast('Could not enable notifications. Check HTTPS and Firebase push configuration.');}
+    if(!await saveFcmToken(token))throw new Error('Token registration failed');if(showStatus)toast('Notifications enabled on this device.');
+  }catch(e){if(showStatus)toast('Could not enable notifications. Check browser and site notification settings.');}
 }
 // Foreground delivery uses the same push subscription, without duplicate alerts.
 document.addEventListener('DOMContentLoaded',()=>{
