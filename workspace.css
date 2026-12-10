@@ -265,6 +265,7 @@ body button:disabled{opacity:.55;cursor:not-allowed}
 .overview-identity{padding:7px 12px;border:1px solid var(--b1);border-radius:12px;text-align:left;gap:9px}.overview-identity strong,.overview-identity small{display:block}
 .overview-avatar{position:relative;display:grid;place-items:center;overflow:hidden;width:34px;height:34px;border-radius:50%;background:var(--s4);color:var(--acc)}
 .overview-avatar img{width:100%;height:100%;object-fit:cover}
+#survey-dashboard:not(:empty){margin-bottom:16px}
 .overview-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--b1);border-radius:14px;overflow:hidden;background:var(--s1)}
 #sc-dash .overview-counts button{background:transparent!important;border:0;border-inline-end:1px solid var(--b1);display:grid;justify-items:start;align-content:start;text-align:left;gap:2px;padding:clamp(12px,2vw,24px)}
 .overview-counts button:last-child{border-inline-end:0!important}.overview-counts strong{font-size:clamp(1.45rem,3vw,2.3rem);line-height:1.2;color:var(--t1);letter-spacing:-.055em}.overview-counts span{font-size:.8rem;color:var(--t3)}
