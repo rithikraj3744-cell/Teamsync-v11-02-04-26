@@ -1,6 +1,6 @@
 const {timingSafeEqual}=require('node:crypto');
 const {scheduled}=require('../lib/push-devices');
-const {sendCloseDayReminders}=require('../lib/close-day');
+const {sendTimingReminders}=require('../lib/checkin-timing');
 const {trustedSchedule}=require('../lib/schedule-identity');
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -14,7 +14,7 @@ module.exports=async(req,res)=>{
   try{
     const admin=require('../lib/firebase-services');
 
-    const result=await (closeDay?sendCloseDayReminders:scheduled)(admin.firestore(),admin.auth(),admin.messaging());
+    const result=await (closeDay?sendTimingReminders:scheduled)(admin.firestore(),admin.auth(),admin.messaging());
     console.info('scheduled team notifications',JSON.stringify(result));
     return res.status(200).json(result);
   }catch(error){console.error('Team reminder job failed',error.code||error.name);return res.status(500).json({error:'Team reminder job failed'});}

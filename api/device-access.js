@@ -13,11 +13,11 @@ module.exports=async(req,res)=>{
   try {
 
     const {action,member,platform,secret,code,target,targetPlatform}=req.body||{};
-    if(!['enroll','resume','issue','reset','activity','register-notifications','unregister-notifications','enrollment-status','release-device','survey-publish','survey-none','survey-complete','survey-close-day','survey-publish-close-day','survey-export'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
+    if(!['enroll','resume','issue','reset','activity','register-notifications','unregister-notifications','enrollment-status','release-device','survey-publish','survey-none','survey-complete','survey-close-day','survey-publish-close-day','survey-export','survey-timing','survey-save-timing'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
     const auth=admin.auth();
     if(!await deviceAccess(auth,{member,platform,secret,code},action==='enroll'))return res.status(403).json({error:'Enrollment is invalid or already used on this platform. Ask your team manager.'});
     if(action.startsWith('survey-')){
-      if(['survey-publish','survey-publish-close-day','survey-none'].includes(action)&&member!=='1785208893127')return res.status(403).json({error:'Team Manager permission required.'});
+      if(['survey-publish','survey-publish-close-day','survey-none','survey-timing','survey-save-timing'].includes(action)&&member!=='1785208893127')return res.status(403).json({error:'Team Manager permission required.'});
       const result=await require('../lib/survey-status').surveyAction(admin.firestore(),member,req.body);
       if(result.status)return res.status(result.status).json({error:result.error});
       return res.json(result);

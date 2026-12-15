@@ -66,6 +66,14 @@ function startSurveyInbox() {
   watch(db().collection('surveyCompletions').doc(day + '_' + encodeURIComponent(member)), value => {
     session.completed = Boolean(value?.completed);
   });
+  session.subscriptions.push(db().collection('dailySurveys').doc(day+'_close_day').onSnapshot(snap=>{
+    if(inboxSession!==session)return;
+    session.closeDay=snap.data();surveyInboxTick();
+  },()=>{}));
+  session.subscriptions.push(db().collection('surveyCompletions').doc(day+'_'+encodeURIComponent(member)+'_close_day').onSnapshot(snap=>{
+    if(inboxSession!==session)return;
+    session.closeDone=!!snap.data()?.closeDayCompleted;surveyInboxTick();
+  },()=>{}));
   session.taskGroups=new Map();
   session.notified=new Set();
   try {session.notified=new Set(JSON.parse(localStorage.getItem('team-alerts.'+member)) || []);} catch {}
@@ -85,10 +93,26 @@ function startSurveyInbox() {
   document.addEventListener('visibilitychange', surveyInboxTick);
 }
 
+function visibleTimingReminder(session,kind,item,schedule){
+  if(document.hidden||androidSurveyPlugin()||item?.state!=='active'||!item.roster?.some(m=>String(m.id)===session.member)||!schedule)return;
+  const now=Date.now(),start=schedule.start,end=Math.min(schedule.end,item.deadline||schedule.end);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||!Number.isInteger(schedule.interval)||schedule.interval<5||now<start||now>=end)return;
+  const slot=Math.floor((now-start)/(schedule.interval*60000));
+  const key='teamsync.timing.'+session.member+'.'+kind, value=session.day+'.'+schedule.start+'.'+slot;
+  session.visibleSlots||={};
+  if(session.visibleSlots[kind]===value)return;
+  try{if(localStorage.getItem(key)===value)return;localStorage.setItem(key,value);}catch{}
+  session.visibleSlots[kind]=value;
+  toast(kind==='close-day'?'PCDP Close Day reminder. Open Surveys to check in.':'Survey reminder: '+item.title+'. Open Surveys to check in.');
+}
 function surveyInboxTick() {
   const session = inboxSession;
   if (!CU || !session || String(CU.id) !== session.member) return;
   if (surveyToday() !== session.day) return startSurveyInbox();
+  if(session.closeDone===false&&session.closeDay){
+    const fallback={start:Date.parse(session.day+'T16:30:00+05:30'),end:Date.parse(session.day+'T17:30:00+05:30'),interval:10};
+    visibleTimingReminder(session,'close-day',session.closeDay,session.closeDay.reminders||fallback);
+  }
   if (session.failed || session.survey === undefined || session.completed === undefined) return;
   const survey = session.survey;
   if (survey?.state !== 'active') return paintInbox('');
@@ -97,6 +121,7 @@ function surveyInboxTick() {
   }
   if (session.completed) return paintInbox('');
   paintInbox(`${survey.title} is waiting for your completion. Due at ${surveyTime(survey.deadline)} IST.`, true);
+  if(survey.reminders){visibleTimingReminder(session,'survey',survey,survey.reminders);return;}
   if (document.hidden) return;
 
   const key = 'teamsync.surveyReminder.' + session.member;
