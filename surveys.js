@@ -68,7 +68,6 @@ async function openPcdpApp(){
 function renderCloseDayCard(){
   const active=surveyCloseDay?.state==='active', roster=active?(surveyCloseDay.roster||[]):[];
   const done=roster.filter(m=>surveyCloseDayRecord(m.id)).length;
-  const mine=roster.some(m=>String(m.id)===String(CU.id)), confirmed=surveyCloseDayRecord(CU.id);
   const exportButton=surveyCanExport()&&(active||surveyCurrent?.state==='active')
     ? '<button class="btn btn-s btn-sm" onclick="exportSurveyCSV()">Export CSV</button>':'';
   const androidWeb=/Android/i.test(navigator.userAgent), showQr=!isNativeApp()&&!androidWeb;
@@ -78,7 +77,7 @@ function renderCloseDayCard(){
     : `<a class="btn btn-s" href="${surveyEsc(pcdpOpenLink())}">Open PCDP App</a>`;
   return `<section class="survey-close-card" aria-labelledby="close-day-title">
     <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>4:30–5:30 PM IST · Reminders every 10 minutes until confirmed.</p></div>${exportButton}</header>
-    <div class="survey-actions">${open}${active&&mine?`<button class="btn btn-p" ${surveyBusy?'disabled':''} onclick="setSurveyCompletion(${!confirmed},true)">${confirmed?'Undo Close Day confirmation':'I completed Close Day in PCDP'}</button>`:!active&&surveyManager()?`<button class="btn btn-p" onclick="publishCloseDay()" ${surveyBusy?'disabled':''}>Publish Close Day</button>`:''}</div>
+    <div class="survey-actions">${open}${!active&&surveyManager()?`<button class="btn btn-p" onclick="publishCloseDay()" ${surveyBusy?'disabled':''}>Publish Close Day</button>`:''}</div>
     ${showQr?`<div id="pcdp-qr-panel" class="pcdp-qr-panel" ${pcdpQrOpen?'':'hidden'}><img src="pcdp-qr.svg" alt="QR code for opening PCDP on your phone" width="140" height="140"><div><strong>Scan with your Android phone</strong><p>Open the link from your camera, then tap Open PCDP App.</p><a href="pcdp.html">Open or copy the phone link</a></div></div>`:''}
     ${active?`<p>Complete Close Day in the PCDP app, then confirm here. TeamSync does not verify PCDP submissions.</p>
     <details ${surveyManager()?'open':''}><summary><strong>${done} of ${roster.length} confirmed</strong> · View Close Day member status</summary>
@@ -92,12 +91,29 @@ async function publishCloseDay(){
   catch(e){toast(e.message||'Could not publish Close Day. Try again.');}
   finally{surveyBusy=false;renderSurveys();}
 }
+function renderCompletionPanel(){
+  if(!surveyReady||surveyError)return '';
+  const id=String(CU.id);
+  const surveyActive=surveyCurrent?.state==='active';
+  const closeActive=surveyCloseDay?.state==='active';
+  const actions=[
+    {name:'Daily survey',active:surveyActive,record:surveyRecord(id),assigned:surveyActive&&surveyRoster().some(m=>String(m.id)===id),call:'false',confirm:'I have completed the survey',undo:'Undo my completion'},
+    {name:'PCDP Close Day',active:closeActive,record:surveyCloseDayRecord(id),assigned:closeActive&&(surveyCloseDay.roster||[]).some(m=>String(m.id)===id),call:'true',confirm:'I completed Close Day in PCDP',undo:'Undo Close Day confirmation'}
+  ];
+  return `<section class="survey-completion" aria-labelledby="survey-completion-title">
+    <header><h3 id="survey-completion-title">Your completion</h3><span>${surveyDateLabel(surveyDay)}</span></header>
+    <div class="survey-completion-grid">${actions.map(a=>`<div class="survey-completion-item">
+      <h4>${a.name}</h4><span class="survey-badge ${a.record&&a.assigned?'complete':'pending'}">${!a.active?'Not published':!a.assigned?'Not assigned':a.record?'Confirmed':'Pending'}</span>
+      ${a.assigned?`<button type="button" class="btn ${a.record?'btn-s':'btn-p'}" ${surveyBusy?'disabled':''} onclick="setSurveyCompletion(${!a.record},${a.call})">${a.record?a.undo:a.confirm}</button>`:''}
+    </div>`).join('')}</div>
+  </section>`;
+}
 function renderSurveys(){
   const el=document.getElementById('survey-body');if(!el||!CU)return;
   // Preserve focus and in-progress manager inputs during realtime updates.
   const active=document.activeElement, focus=active?.id, caret=active?.selectionStart;
   const draft={};el.querySelectorAll('[data-survey-draft]').forEach(i=>draft[i.id]=i.value);
-  let html=`<div class="survey-toolbar"><div class="survey-date"><label for="survey-date">Survey date</label><input id="survey-date" type="date" value="${surveyDay}" onchange="changeSurveyDate(this.value)"><button class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday())">Today</button></div><span class="survey-note">All times in IST · Reported by members</span></div>`;
+  let html=renderCompletionPanel()+`<div class="survey-toolbar"><div class="survey-date"><label for="survey-date">Survey date</label><input id="survey-date" type="date" value="${surveyDay}" onchange="changeSurveyDate(this.value)"><button class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday())">Today</button></div><span class="survey-note">All times in IST · Reported by members</span></div>`;
   if(surveyError) html+=`<div class="survey-empty" role="alert"><h3>Unable to sync surveys</h3><p>${surveyError}</p><button class="btn btn-p" onclick="startSurveySync()">Retry connection</button></div>`;
   else if(!surveyReady) html+='<div class="survey-empty"><h3>Loading survey status…</h3><p>Connecting to your team workspace.</p></div>';
   if(surveyReady&&!surveyError)html+=renderCloseDayCard();
@@ -107,9 +123,9 @@ function renderSurveys(){
     if(surveyManager())html+=`<form class="survey-publish" onsubmit="publishSurvey(event)"><div><span class="survey-eyebrow">TEAM MANAGER</span><h3>Publish a daily survey</h3><p>Add the college survey link and its actual deadline. All current members will be included.</p></div><div class="survey-form-grid"><div class="field"><label for="survey-title">Survey title</label><input data-survey-draft id="survey-title" required maxlength="120" value="Daily college survey"></div><div class="field"><label for="survey-link">College survey / portal link</label><input data-survey-draft id="survey-link" type="url" required value="https://ps.bitsathy.ac.in/dashboard"></div><div class="field"><label for="survey-deadline">Deadline (IST)</label><input data-survey-draft id="survey-deadline" type="time" required value="22:00"></div></div><div class="survey-actions"><button class="btn btn-p" ${surveyBusy?'disabled':''}>${surveyBusy?'Publishing…':'Publish survey'}</button> <button type="button" class="btn btn-s" onclick="markNoSurvey()" ${surveyBusy?'disabled':''}>No college survey today</button></div></form>`;
   }else{
     const roster=surveyRoster(),done=roster.filter(m=>surveyRecord(m.id)).length,total=roster.length,pct=total?Math.round(done/total*100):0;
-    const mine=roster.some(m=>String(m.id)===String(CU.id)),record=surveyRecord(CU.id),closed=Date.now()>surveyCurrent.deadline;
+    const record=surveyRecord(CU.id),closed=Date.now()>surveyCurrent.deadline;
     const url=surveySafeURL(surveyCurrent.url);
-    html+=`<div class="survey-reminder-note"><span>◷ Reminders every 30 minutes until completion. No reminders on no-survey days.</span><button class="btn btn-s btn-sm" onclick="enableSurveyNotifications()">Enable notifications</button>${surveyManager()?'<button class="btn btn-s btn-sm" onclick="markNoSurvey()">Mark as no survey</button>':''}</div><div class="survey-hero"><div><span class="survey-eyebrow">${surveyDateLabel(surveyDay)}</span><h3>${surveyEsc(surveyCurrent.title)}</h3><p>${closed?'Deadline passed':'Due today'.replace('today',surveyDay===surveyToday()?'today':surveyDateLabel(surveyDay))} · ${surveyTime(surveyCurrent.deadline)} IST</p><div class="survey-hero-actions">${url?`<a class="btn btn-p" href="${surveyEsc(url)}" target="_blank" rel="noopener noreferrer">Open college survey ↗</a>`:''}${mine?`<button class="btn btn-s" ${surveyBusy?'disabled':''} onclick="setSurveyCompletion(${!record})">${surveyBusy?'Saving…':record?'Undo my completion':'I have completed the survey'}</button>`:''}</div><p class="survey-disclaimer">${record?'Your completion is recorded. ':''}Opening the link does not mark you complete. Status is self-reported.</p></div><div class="survey-progress"><strong>${pct}<small>%</small></strong><span>team completion</span><progress max="100" value="${pct}" aria-label="Team survey completion">${pct}%</progress><span>${done} of ${total} members</span></div></div>
+    html+=`<div class="survey-reminder-note"><span>◷ Reminders every 30 minutes until completion. No reminders on no-survey days.</span><button class="btn btn-s btn-sm" onclick="enableSurveyNotifications()">Enable notifications</button>${surveyManager()?'<button class="btn btn-s btn-sm" onclick="markNoSurvey()">Mark as no survey</button>':''}</div><div class="survey-hero"><div><span class="survey-eyebrow">${surveyDateLabel(surveyDay)}</span><h3>${surveyEsc(surveyCurrent.title)}</h3><p>${closed?'Deadline passed':'Due today'.replace('today',surveyDay===surveyToday()?'today':surveyDateLabel(surveyDay))} · ${surveyTime(surveyCurrent.deadline)} IST</p><div class="survey-hero-actions">${url?`<a class="btn btn-p" href="${surveyEsc(url)}" target="_blank" rel="noopener noreferrer">Open college survey ↗</a>`:''}</div><p class="survey-disclaimer">${record?'Your completion is recorded. ':''}Opening the link does not mark you complete. Status is self-reported.</p></div><div class="survey-progress"><strong>${pct}<small>%</small></strong><span>team completion</span><progress max="100" value="${pct}" aria-label="Team survey completion">${pct}%</progress><span>${done} of ${total} members</span></div></div>
       <div class="survey-stats"><div><span>Team members</span><strong>${total}</strong><small>Included when published</small></div><div><span>Completed</span><strong class="survey-success">${done}</strong><small>Including late reports</small></div><div><span>${closed?'Overdue':'Pending'}</span><strong class="survey-warning">${total-done}</strong><small>${closed?'No completion reported':'Awaiting completion'}</small></div><div><span>Deadline</span><strong class="survey-clock">${surveyTime(surveyCurrent.deadline)}</strong><small>India Standard Time</small></div></div>
       <div class="survey-members"><div class="survey-list-head"><div><h3>Member status</h3><p>See who has checked in and who still needs to submit.</p></div></div><div class="survey-filters"><input id="survey-search" aria-label="Search members" placeholder="Search name or roll number…" value="${surveyEsc(surveySearch)}" oninput="surveySearch=this.value;renderSurveys()"><select id="survey-filter" aria-label="Filter completion status" onchange="surveyFilter=this.value;renderSurveys()">${[['all','All members'],['pending','Pending / overdue'],['complete','Completed'],['late','Completed late']].map(([v,l])=>`<option value="${v}" ${surveyFilter===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Reported at (IST)</th></tr></thead><tbody>`;
     const rows=roster.filter(m=>`${m.name} ${m.roll}`.toLowerCase().includes(surveySearch.toLowerCase())).filter(m=>surveyFilter==='all'||(surveyFilter==='pending'?!surveyRecord(m.id):surveyFilter==='complete'?!!surveyRecord(m.id):surveyStatus(m.id)==='late'));

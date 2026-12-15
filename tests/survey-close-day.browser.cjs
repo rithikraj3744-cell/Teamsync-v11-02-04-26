@@ -41,6 +41,11 @@ const assert=require('node:assert/strict');
       assert.equal(fits,true,'Close Day card must fit at '+width);
     }
     assert.equal(await page.getByRole('button',{name:'Mark as no survey'}).count(),0);
+    const panel=page.locator('#survey-body > :first-child');
+    assert.match(await panel.textContent(),/Your completion/);
+    assert.equal(await panel.getByRole('button',{name:'I have completed the survey'}).count(),1);
+    assert.equal(await panel.getByRole('button',{name:'I completed Close Day in PCDP'}).count(),1);
+    assert.equal(await page.getByRole('button',{name:'I completed Close Day in PCDP'}).count(),1);
     await page.getByRole('button',{name:'I completed Close Day in PCDP'}).click();
     await page.getByRole('button',{name:'Undo Close Day confirmation'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'I have completed the survey'}).count(),1);
