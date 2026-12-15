@@ -9,7 +9,7 @@
 
   <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="workspace.css?v=1.10.18">
+<link rel="stylesheet" href="workspace.css?v=tab-alignment1">
 
 <!-- ══════════ FIREBASE COMPAT SDK (v9 compat — works as normal script tags) ══════════ -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -81,7 +81,9 @@
   window.addEventListener("online",function(){if(window.teamSyncStartupWaiting&&document.getElementById("net-loading"))location.reload();});
 })();
 </script>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs><symbol id="ui-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs><symbol id="ui-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></symbol>
+<symbol id="ui-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="ui-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
   <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="ui-book-open" viewBox="0 0 24 24"><path d="M12 5v16" />
   <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol><symbol id="ui-brain" viewBox="0 0 24 24"><path d="M12 18V5" />
   <path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" />
@@ -325,18 +327,18 @@
     </div>
 
     <section class="screen" id="sc-surveys" aria-labelledby="survey-heading">
-      <div class="sh"><div class="sh-info"><div class="survey-eyebrow"></div><h2 id="survey-heading">Daily surveys</h2><p>A clear view of every member’s daily submission.</p></div><div id="survey-header-export" hidden></div></div>
+      <div class="sh"><div class="sh-info"><div class="survey-eyebrow"></div><h2 id="survey-heading"><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-check"></use></svg></span><span>Daily surveys</span></h2><p>A clear view of every member’s daily submission.</p></div><div id="survey-header-export" hidden></div></div>
       <div id="survey-body" aria-live="polite"></div>
     </section>
     <!-- ── MY PROFILE ── -->
     <div class="screen" id="sc-profile">
-      <div class="sh"><div class="sh-num">09</div><div class="sh-info"><h2>My Profile</h2><p>Update your weekly progress &amp; goals</p></div></div>
+      <div class="sh"><div class="sh-num">09</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-contact"></use></svg></span><span>My Profile</span></h2><p>Update your weekly progress &amp; goals</p></div></div>
       <div id="profile-body"></div>
     </div>
 
     <!-- ── ANNOUNCEMENTS ── -->
     <div class="screen" id="sc-announce">
-      <div class="sh"><div class="sh-num">02</div><div class="sh-info"><h2>Team chat</h2><p>Updates and conversations shared with your team.</p></div></div>
+      <div class="sh"><div class="sh-num">02</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg></span><span>Team chat</span></h2><p>Updates and conversations shared with your team.</p></div></div>
       <div class="chat-layout"><section class="compose">
         <div class="ct" style="margin-bottom:11px"><span class="cd" style="background:var(--acc4)"></span>New message</div>
         <div id="reply-preview"></div>
@@ -354,49 +356,49 @@
 
     <!-- ── WEEKLY REPORTS ── -->
     <div class="screen" id="sc-reports">
-      <div class="sh"><div class="sh-num">05</div><div class="sh-info"><h2>Weekly Reports</h2><p>Submit reports — visible to Captain, Vice, Manager &amp; Strategist</p></div></div>
+      <div class="sh"><div class="sh-num">05</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-files"></use></svg></span><span>Weekly Reports</span></h2><p>Submit reports — visible to Captain, Vice, Manager &amp; Strategist</p></div></div>
       <div id="report-body"></div>
     </div>
 
     <!-- ── ROADMAP ── -->
     <div class="screen" id="sc-roadmap">
-      <div class="sh"><div class="sh-num">06</div><div class="sh-info"><h2>Roadmaps</h2><p>Strategist-created personal roadmaps</p></div></div>
+      <div class="sh"><div class="sh-num">06</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg></span><span>Roadmaps</span></h2><p>Strategist-created personal roadmaps</p></div></div>
       <div id="roadmap-body"></div>
     </div>
 
     <!-- ── DEPARTMENTS ── -->
     <div class="screen" id="sc-depts">
-      <div class="sh"><div class="sh-num">08</div><div class="sh-info"><h2>Departments</h2><p>Members grouped by department</p></div></div>
+      <div class="sh"><div class="sh-num">08</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-network"></use></svg></span><span>Departments</span></h2><p>Members grouped by department</p></div></div>
       <div id="depts-body"></div>
     </div>
 
     <!-- ── HACKATHONS ── -->
     <div class="screen" id="sc-hackathon">
-      <div class="sh"><div class="sh-num">07</div><div class="sh-info"><h2>Hackathons</h2><p>Team Manager posts — everyone can view &amp; register</p></div></div>
+      <div class="sh"><div class="sh-num">07</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"></use></svg></span><span>Hackathons</span></h2><p>Team Manager posts — everyone can view &amp; register</p></div></div>
       <div id="hackathon-body"></div>
     </div>
 
     <!-- ── APTITUDE ── -->
     <div class="screen" id="sc-aptitude">
-      <div class="sh"><div class="sh-num">11</div><div class="sh-info"><h2>Aptitude</h2><p>Captain-assigned Incharge posts material &amp; tests — everyone can learn &amp; attempt</p></div></div>
+      <div class="sh"><div class="sh-num">11</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-graduation-cap"></use></svg></span><span>Aptitude</span></h2><p>Captain-assigned Incharge posts material &amp; tests — everyone can learn &amp; attempt</p></div></div>
       <div id="aptitude-body"></div>
     </div>
 
     <!-- ── LEETCODE ── -->
     <div class="screen" id="sc-leetcode">
-      <div class="sh"><div class="sh-num">04</div><div class="sh-info"><h2>LeetCode Tracker</h2><p>Auto-synced from LeetCode — just enter your handle</p></div></div>
+      <div class="sh"><div class="sh-num">04</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-square-code"></use></svg></span><span>LeetCode Tracker</span></h2><p>Auto-synced from LeetCode — just enter your handle</p></div></div>
       <div id="leetcode-body"></div>
     </div>
 
     <!-- ── ADMIN ── -->
     <div class="screen" id="sc-admin">
-      <div class="sh"><div class="sh-num">10</div><div class="sh-info"><h2>Admin Panel</h2><p>Captain only — add &amp; manage members</p></div></div>
+      <div class="sh"><div class="sh-num">10</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-settings-2"></use></svg></span><span>Admin Panel</span></h2><p>Captain only — add &amp; manage members</p></div></div>
       <div id="admin-body"></div>
     </div>
 
     <!-- ── DAILY TASKS ── -->
     <div class="screen" id="sc-tasks">
-      <div class="sh"><div class="sh-num">03</div><div class="sh-info"><h2>Daily Tasks</h2><p>Captain assigns tasks per problem statement — due by 8 PM next day</p></div></div>
+      <div class="sh"><div class="sh-num">03</div><div class="sh-info"><h2><span class="screen-heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-list-checks"></use></svg></span><span>Daily Tasks</span></h2><p>Captain assigns tasks per problem statement — due by 8 PM next day</p></div></div>
       <div id="tasks-body"></div>
     </div>
 </div><!-- /main -->
@@ -431,7 +433,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script defer src="notifications-config.js"></script>
 <script defer src="team-activity.js?v=offline3"></script>
-<script defer src="app.js?v=profile-safety1"></script>
+<script defer src="app.js?v=tab-alignment1"></script>
 <script defer src="device-login.js?v=offline3"></script>
 <script defer src="surveys.js?v=manager-timing1"></script>
 <script defer src="survey-inbox.js?v=manual-publish1"></script>

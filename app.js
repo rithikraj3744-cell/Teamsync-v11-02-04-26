@@ -1023,7 +1023,7 @@ function renderProfile(){
         <div style="display:flex;flex-direction:column;gap:9px;min-width:0">
           <input type="file" id="p-photo-input" accept="image/*" style="display:none" onchange="handleProfilePhotoChange(this)">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-s btn-sm" onclick="document.getElementById('p-photo-input').click()">📷 Upload Photo</button>
+            <button type="button" class="btn btn-s btn-sm" onclick="document.getElementById('p-photo-input').click()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-upload"></use></svg> Upload Photo</button>
             <button type="button" class="btn btn-d btn-sm" id="p-photo-remove-btn" style="${m.photoURL?'':'display:none'}" onclick="removeProfilePhoto()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Remove</button>
           </div>
           <div style="font-size:.72rem;color:var(--t3);line-height:1.5">JPG or PNG — auto-resized &amp; cropped to a square. Visible to your teammates everywhere your avatar appears. Click <strong style="color:var(--t2)">Save Update</strong> below to apply.</div>
@@ -1594,7 +1594,7 @@ function renderReports(){
                 <span class="restricted-badge">Senior Only</span>
               </div>
             </div>
-            <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${r.id})" title="Download report" style="flex-shrink:0;margin-left:8px">⬇ Download</button>
+            <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${r.id})" title="Download report" style="flex-shrink:0;margin-left:8px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-download"></use></svg> Download</button>
           </div>
           ${isBinary?`<div class="report-content" id="rc-${r.id}" style="font-style:italic;color:var(--t3)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-paperclip"></use></svg> Binary file (${ft.toUpperCase()}) — click Download to open.</div>`:`<div class="report-content" id="rc-${r.id}">${escHTML(r.content)}</div>`}
         </div>`;
@@ -1623,7 +1623,7 @@ function renderReports(){
                 <span style="font-family:var(--mono);font-size:.7rem;color:var(--t3)">${r.time}</span>
               </div>
             </div>
-            <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${r.id})" title="Download report" style="flex-shrink:0;margin-left:8px">⬇ Download</button>
+            <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${r.id})" title="Download report" style="flex-shrink:0;margin-left:8px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-download"></use></svg> Download</button>
           </div>
           ${isBinary?`<div class="report-content" id="rc-${r.id}" style="font-style:italic;color:var(--t3)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-paperclip"></use></svg> Binary file (${ft.toUpperCase()}) — click Download to open.</div>`:`<div class="report-content" id="rc-${r.id}">${escHTML(r.content)}</div>`}
         </div>`;
@@ -1832,7 +1832,7 @@ function renderRoadmap(){
           <textarea id="rm-body" style="min-height:160px" placeholder="Detailed roadmap, milestones, steps, resources…"></textarea>
         </div>
       </div>
-      <div class="act"><button class="btn btn-acc5" onclick="createRoadmap()">🗺 Create Roadmap</button></div>
+      <div class="act"><button class="btn btn-acc5" onclick="createRoadmap()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg> Create Roadmap</button></div>
     </div>`;
 
     // Show all roadmaps created by this strategist
@@ -1930,7 +1930,7 @@ function renderDepts(){
   body.innerHTML=Object.entries(map).map(([dept,ms])=>{
     const c=dc(dept);
     return `<div class="dg">
-      <div class="dh" style="color:${c};border-color:${c}25">${dept}<span class="dc">${ms.length}</span></div>
+      <div class="dh" style="color:${c};border-color:${c}25"><svg class="ui-icon" aria-hidden="true"><use href="#ui-network"></use></svg> <span class="dept-heading-name">${escHTML(dept)}</span><span class="dc">${ms.length}</span></div>
       ${ms.map(m=>mrHTML(m)).join('')}
     </div>`;
   }).join('');
@@ -2313,7 +2313,7 @@ function lcFormHTML(editingMemberId){
     </div>
     ${prefilledHandle && !existingEntry ? `<div style="font-size:.75rem;color:var(--t3);margin-top:4px">💡 Handle auto-detected from your profile LeetCode URL</div>` : ''}
     <div class="act">
-      <button class="btn btn-lc-baseline" onclick="saveLeetCode()">🤖 Fetch &amp; Save Stats</button>
+      <button class="btn btn-lc-baseline" onclick="saveLeetCode()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Fetch &amp; Save Stats</button>
     </div>`;
   } else {
     // ── EXISTING: show current stats + sync button ──
@@ -2634,7 +2634,7 @@ function hkCardHTML(h, canManage){
   const registerBtn = isClosed
     ? `<span style="font-size:.78rem;color:#888;font-style:italic;padding:10px 14px;border:1px solid #444;border-radius:8px;display:inline-flex;align-items:center;gap:6px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-lock"></use></svg> Registration Closed</span>`
     : (h.link
-        ? `<button class="reg-btn" onclick="window.open('${h.link.replace(/'/g,"\'")}','_blank','noopener,noreferrer')">🚀 Register Now</button>`
+        ? `<button class="reg-btn" onclick="window.open('${h.link.replace(/'/g,"\'")}','_blank','noopener,noreferrer')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> Register Now</button>`
         : `<span style="font-size:.78rem;color:var(--t3);font-style:italic">No link</span>`);
 
   return `<div class="hk-card${isClosed?' hk-closed':''}" id="hkc-${h.id}">
@@ -2646,9 +2646,9 @@ function hkCardHTML(h, canManage){
       <div class="hk-tags">
         <span class="hk-tag hk-mode-${modeKey}">${h.mode}</span>
         <span class="hk-tag hk-status-${effectiveStatus}">${stLabel}</span>
-        ${h.prize  ? `<span class="hk-tag hk-tag-prize">🏅 ${escHTML(h.prize)}</span>`:''}
+        ${h.prize  ? `<span class="hk-tag hk-tag-prize"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"></use></svg> ${escHTML(h.prize)}</span>`:''}
         ${h.theme  ? `<span class="hk-tag hk-tag-theme"><svg class="ui-icon" aria-hidden="true"><use href="#ui-goal"></use></svg> ${escHTML(h.theme)}</span>`:''}
-        ${isExpiredClosed ? `<span class="hk-tag" style="background:rgba(120,120,120,.15);color:#999;border:1px solid #555">⏰ Deadline Passed</span>` : ''}
+        ${isExpiredClosed ? `<span class="hk-tag" style="background:rgba(120,120,120,.15);color:#999;border:1px solid #555"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> Deadline Passed</span>` : ''}
       </div>
       ${urgencyHTML ? `<div>${urgencyHTML}</div>` : ''}
       ${metaItems ? `<div class="hk-meta">${metaItems}</div>` : ''}
@@ -2839,7 +2839,7 @@ function aptTestCardHTML(t, canManage){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center">
       ${mySub
         ? `<span class="badge" style="background:rgba(110,231,183,.15);color:#22c07a"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Scored ${mySub.score}/${qCount}</span>
-           <button class="btn btn-s btn-xs" onclick="openTakeTest('${t.id}',true)">👁 Review Answers</button>`
+           <button class="btn btn-s btn-xs" onclick="openTakeTest('${t.id}',true)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-check"></use></svg> Review Answers</button>`
         : `<button class="btn btn-p btn-xs" onclick="openTakeTest('${t.id}',false)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-notebook-pen"></use></svg> Take Test</button>`}
       ${canManage?`<button class="btn btn-acc2 btn-xs" onclick="viewAptTestResults('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-chart-column"></use></svg> Results (${subs.length})</button>`:''}
       ${canDelete?`<button class="btn btn-d btn-xs" onclick="deleteAptitudeTest('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Delete</button>`:''}
@@ -3422,7 +3422,7 @@ async function taskHelp(tid,reply){
 async function renderTasks(){
   if(!CU)return;
   const body=document.getElementById('tasks-body');
-  body.innerHTML=`<div style="color:var(--t3);font-size:.85rem;padding:24px 0;text-align:center">⏳ Loading tasks…</div>`;
+  body.innerHTML=`<div style="color:var(--t3);font-size:.85rem;padding:24px 0;text-align:center"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> Loading tasks…</div>`;
   await reloadData();
   await processCarryOvers();
   if(!CU)return;
@@ -3466,11 +3466,11 @@ async function renderTasks(){
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
     <div style="font-size:.72rem;color:var(--t3);font-family:var(--mono)">Daily Tasks · ${dateLabel(tk)}</div>
     ${isCaptainOnly()?`<button class="btn btn-d btn-sm" onclick="resetAllTaskData()" style="display:flex;align-items:center;gap:6px">
-      <span style="font-size:.9rem">⚠</span> Reset All Task Data
+      <svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> Reset All Task Data
     </button>`:''}
   </div>
 
-  <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:22px">
+  <div class="stat-grid task-stat-grid">
     <div class="sc"><div class="sc-num" style="color:var(--acc)">${todayAll.length}</div><div class="sc-lbl">Today's Tasks</div></div>
     <div class="sc"><div class="sc-num" style="color:var(--acc5)">${verifiedToday}</div><div class="sc-lbl">Verified</div></div>
     <div class="sc"><div class="sc-num" style="color:var(--acc3)">${overdueToday}</div><div class="sc-lbl">Overdue</div></div>
@@ -3580,7 +3580,7 @@ function buildMyTasksCard(tk){
     h+=`<div class="empty-state" style="padding:18px 0"><span class="ei"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg></span><p>No tasks assigned to you today.</p></div>`;
   } else {
     h+=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-      <span style="font-size:.78rem;color:var(--t2)">${done}/${myTasks.length} done${overdueTasks?` · <span style="color:var(--acc3)">⏰ ${overdueTasks} awaiting TL decision</span>`:''}
+      <span style="font-size:.78rem;color:var(--t2)">${done}/${myTasks.length} done${overdueTasks?` · <span style="color:var(--acc3)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> ${overdueTasks} awaiting TL decision</span>`:''}
       </span>
       <div class="dt-progress-bar" style="flex:1"><div class="dt-progress-fill" style="width:${pct}%"></div></div>
       <span style="font-size:.78rem;font-weight:700;color:var(--acc)">${pct}%</span>
@@ -3705,7 +3705,7 @@ function buildAssignCard(isCap,myDom){
 
   return `<div class="card" style="margin-bottom:18px">
     <div class="ct"><span class="cd" style="background:var(--acc4)"></span>Assign Daily Task
-      <span class="dt-deadline-pill" style="margin-left:auto">🕖 Due ${dateLabel(tomorrowKey())} 8 PM</span>
+      <span class="dt-deadline-pill" style="margin-left:auto"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> Due ${dateLabel(tomorrowKey())} 8 PM</span>
     </div>
     <div class="fg">
       <div class="field"><label>Domain *</label>
@@ -3798,13 +3798,13 @@ function renderDomainList(){
             <span>${escHTML(dom.psName||'No PS set')}</span>
             <span style="color:var(--acc5)">${verCount} verified</span>
             ${submCount?`<span style="color:var(--acc4)">${submCount} needs verify</span>`:''}
-            ${overdueCount?`<span style="color:var(--acc3)">⏰ ${overdueCount} overdue</span>`:''}
+            ${overdueCount?`<span style="color:var(--acc3)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> ${overdueCount} overdue</span>`:''}
             <span style="color:var(--t4)">${totalCount} total</span>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <div class="dt-tl-av" style="width:28px;height:28px;font-size:.65rem;background:${tlC}18;color:${tlC};border:1.5px solid ${tlC}38">${tl?ini(tl.name):'?'}</div>
-          <span class="dt-domain-caret" id="dt-dcaret-${dom.id}" style="transform:rotate(${isOpen?90:0}deg)">▶</span>
+          <span class="dt-domain-caret" id="dt-dcaret-${dom.id}" style="transform:rotate(${isOpen?90:0}deg)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-chevron-right"></use></svg></span>
         </div>
       </div>
       <div class="dt-domain-body ${isOpen?'open':''}" id="dt-dombody-${dom.id}">
@@ -3902,7 +3902,7 @@ function renderTaskItem(t, {review=false,myView=false,domainView=false,isTLofDom
       <div class="dt-task-meta">
         <span class="dt-task-tag ${tagMap[st]||'dt-tag-pending'}">${tagLabel[st]||st}</span>
         ${t.carriedFromId&&st!=='carried'?`<span class="dt-task-tag dt-tag-carried"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Carried</span>`:''}
-        ${over&&!['verified','excused','overdue_pending'].includes(st)?`<span class="dt-task-tag dt-tag-overdue">⚠ Overdue</span>`:''}
+        ${over&&!['verified','excused','overdue_pending'].includes(st)?`<span class="dt-task-tag dt-tag-overdue"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> Overdue</span>`:''}
         <span>Due: ${dateLabel(t.dueDate)} · 8 PM IST</span>
         ${t.assignedBy?`<span>By: ${t.assignedBy}</span>`:''}
         ${t.verifiedAt?`<span style="color:var(--acc5)">✓ ${t.verifiedAt}</span>`:''}
@@ -3915,11 +3915,11 @@ function renderTaskItem(t, {review=false,myView=false,domainView=false,isTLofDom
       ${(review && t.helpRequest&&!t.helpReply && ['pending','overdue_pending'].includes(st))||(myView&&isMyTask&&st==='pending'&&(!t.helpRequest||t.helpReply))?`<details class="help-box"><summary>${review?'Reply to help request':'I need help'}</summary><textarea maxlength="1000" aria-label="Help message" id="task-help-${t.id}" rows="2"></textarea><button class="btn btn-p btn-xs" onclick="taskHelp('${t.id}',${review})">Send ${review?'reply':'request'}</button></details>`:''}
       <!-- Action buttons -->
       <div class="dt-task-actions">
-        ${canMemberAct?`<button class="btn btn-p btn-xs" onclick="memberSubmitDone('${t.id}')">✓ Mark Complete</button>
-          <button class="btn btn-xs" style="background:rgba(192,132,252,.1);color:var(--acc);border:1px solid rgba(192,132,252,.25)" onclick="showExcusePanel('${t.id}')">💬 Can't Complete</button>`:''}
+        ${canMemberAct?`<button class="btn btn-p btn-xs" onclick="memberSubmitDone('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Mark Complete</button>
+          <button class="btn btn-xs" style="background:rgba(192,132,252,.1);color:var(--acc);border:1px solid rgba(192,132,252,.25)" onclick="showExcusePanel('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg> Can't Complete</button>`:''}
         ${canTLVerify?`<button class="btn btn-p btn-xs" style="background:linear-gradient(135deg,var(--acc5),var(--acc2));color:#07050f" onclick="tlVerifyTask('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Verify Complete</button>
           <button class="btn btn-xs" style="background:rgba(129,140,248,.1);color:var(--acc2);border:1px solid rgba(129,140,248,.25)" onclick="tlUnsubmitTask('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Send Back</button>`:''}
-        ${canTLAckExcuse?`<button class="btn btn-xs" style="background:rgba(192,132,252,.1);color:var(--acc);border:1px solid rgba(192,132,252,.25)" onclick="showTLAckPanel('${t.id}')">💬 Acknowledge Excuse</button>`:''}
+        ${canTLAckExcuse?`<button class="btn btn-xs" style="background:rgba(192,132,252,.1);color:var(--acc);border:1px solid rgba(192,132,252,.25)" onclick="showTLAckPanel('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg> Acknowledge Excuse</button>`:''}
         ${canTLCarryOver?`<button class="btn btn-xs" style="background:rgba(252,211,77,.1);color:var(--acc4);border:1px solid rgba(252,211,77,.25)" onclick="showCarryOverPanel('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Carry to Next Day</button>`:''}
         ${canTLRemove?`<button class="btn btn-d btn-xs" onclick="showRemovePanel('${t.id}')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Remove</button>`:''}
       </div>
@@ -4264,7 +4264,7 @@ function showExcusePanel(tid){
   if(!panel)return;
   if(panel.innerHTML){panel.innerHTML='';return}
   panel.innerHTML=`<div class="dt-inline-panel">
-    <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--acc)">💬 Can't Complete — Give Reason</div>
+    <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--acc)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg> Can't Complete — Give Reason</div>
     <textarea id="dt-excuse-${tid}" placeholder="Explain why you cannot complete this task (conflicting PS work, external reason, resource issue…)" required></textarea>
     <div class="act">
       <button class="btn btn-xs" style="background:rgba(192,132,252,.15);color:var(--acc);border:1px solid rgba(192,132,252,.3)" onclick="confirmExcuse('${tid}')">Submit Reason</button>
@@ -4401,7 +4401,7 @@ function showTLAckPanel(tid){
   if(!panel)return;
   if(panel.innerHTML){panel.innerHTML='';return}
   panel.innerHTML=`<div class="dt-inline-panel">
-    <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--acc)">💬 Acknowledge Excuse</div>
+    <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--acc)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg> Acknowledge Excuse</div>
     <textarea id="dt-ack-${tid}" placeholder="Your response to the member's excuse — e.g. 'Accepted, carrying task', 'Please complete by tomorrow EOD'…"></textarea>
     <div class="act">
       <button class="btn btn-xs" style="background:rgba(192,132,252,.15);color:var(--acc);border:1px solid rgba(192,132,252,.3)" onclick="confirmTLAck('${tid}','carry')">Accept & Carry Over</button>
@@ -4446,7 +4446,7 @@ function buildMemberHistory(memberId, isTLorCap=false){
   const byDate={};
   tasks.forEach(t=>{if(!byDate[t.assignedDate])byDate[t.assignedDate]=[];byDate[t.assignedDate].push(t);});
   const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
-  const statusIcon={pending:'⏳',submitted:'📤',verified:'✅',carried:'🔄',overdue_pending:'⚠',excused:'💬',removed:'🗑'};
+  const statusIcon={pending:'clock',submitted:'upload',verified:'circle-check',carried:'refresh-cw',overdue_pending:'circle-alert',excused:'messages-square',removed:'trash-2'};
   const statusColor={verified:'var(--acc5)',submitted:'var(--acc4)',overdue_pending:'var(--acc3)',excused:'var(--acc)',carried:'var(--acc6)',pending:'var(--t3)',removed:'var(--acc3)'};
 
   const totalAll=tasks.filter(t=>t.status!=='removed').length;
@@ -4484,7 +4484,7 @@ function buildMemberHistory(memberId, isTLorCap=false){
     dayTasks.forEach(t=>{
       const sc=statusColor[t.status]||'var(--t3)';
       html+=`<div class="dt-history-task ${t.status==='verified'?'ht-done':['overdue_pending','carried','removed'].includes(t.status)?'ht-miss':''}">
-        <span style="flex-shrink:0;font-size:.88rem">${statusIcon[t.status]||'⏳'}</span>
+        <span class="task-history-icon" aria-hidden="true"><svg class="ui-icon"><use href="#ui-${Object.hasOwn(statusIcon,t.status)?statusIcon[t.status]:'clock'}"></use></svg></span>
         <div style="flex:1;min-width:0">
           <div style="font-size:.82rem;${t.status==='removed'?'text-decoration:line-through;opacity:.7':''}">${escHTML(t.text)}</div>
           ${t.status==='removed'

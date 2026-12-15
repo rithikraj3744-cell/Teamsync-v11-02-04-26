@@ -400,3 +400,25 @@ body button:disabled{opacity:.55;cursor:not-allowed}
 .simple-survey-date .survey-date label{color:var(--t2);font-weight:700;font-size:.77rem}
 #survey-body .survey-members .survey-list-head{padding:16px 18px 10px}
 #enable-inbox-notifications[hidden]{display:none!important}
+
+/* Match workspace tab icons, touch targets and small-screen alignment. */
+.screen>.sh .sh-info h2{display:flex;align-items:center;gap:.4em;min-width:0}
+.screen-heading-icon{display:inline-grid;place-items:center;flex:none;width:1.35em;height:1.35em;border-radius:.38em;border:1px solid var(--b1);background:var(--s2);color:var(--acc)}
+.screen-heading-icon .ui-icon{width:.75em;height:.75em}
+#tasks-body .task-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:22px}
+#tasks-body .task-stat-grid .sc{min-width:0}
+#tasks-body .dt-task-tag{white-space:normal;max-width:100%;line-height:1.5}
+#tasks-body .dt-task-actions .btn{display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:normal;text-align:left}
+#tasks-body .dt-task-reason,#tasks-body .dt-domain-sub,#sc-depts .mi,#sc-announce .mbody,#sc-announce .msender{overflow-wrap:anywhere}
+#tasks-body .dt-domain-caret,#tasks-body .task-history-icon{display:inline-flex;align-items:center;flex:none}
+#sc-announce .compose,#sc-announce .chat-stream,#sc-announce .cwho{min-width:0}
+#sc-announce .cfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#sc-announce .cwho{overflow-wrap:anywhere}
+#sc-depts .dept-heading-name{flex:1;min-width:0;overflow-wrap:anywhere}
+#sc-depts .mr{min-width:0}
+@media(max-width:630px){
+  #tasks-body .task-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #tasks-body .dt-domain-header{padding:12px;gap:8px}
+  #tasks-body .dt-task-actions .btn{min-height:36px}
+  #sc-depts .mr{flex-wrap:wrap;gap:8px} #sc-depts .mr .mi{flex:1 1 50%} #sc-depts .mr .mm{display:flex;max-width:100%;flex-wrap:wrap;gap:5px}
+}
