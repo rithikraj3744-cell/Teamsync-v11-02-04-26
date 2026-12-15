@@ -42,8 +42,12 @@ const assert=require('node:assert/strict');
     }
     assert.equal(await page.getByRole('button',{name:'Mark as no survey'}).count(),0);
     assert.equal(await page.getByRole('region',{name:'Team Manager timing settings'}).count(),0);
-    const panel=page.locator('#survey-body > :first-child');
+    const panel=page.getByRole('region',{name:'Your completion'});
+    assert.equal(await page.locator('#survey-body > :first-child').getAttribute('aria-label'),'Open PCDP');
+    assert.equal(await page.getByRole('region',{name:'Open PCDP',exact:true}).getByRole('link',{name:'Open PCDP App'}).count(),1);
     assert.match(await panel.textContent(),/Your completion/);
+    assert.equal(await page.getByRole('link',{name:/open college survey/i}).count(),0);
+    assert.equal(await page.getByLabel('College survey link').count(),0);
     assert.equal(await panel.getByRole('button',{name:'I have completed the survey'}).count(),1);
     assert.equal(await panel.getByRole('button',{name:'I completed Close Day in PCDP'}).count(),1);
     assert.equal(await page.getByRole('button',{name:'I completed Close Day in PCDP'}).count(),1);

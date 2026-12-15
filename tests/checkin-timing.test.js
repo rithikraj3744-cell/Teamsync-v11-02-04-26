@@ -29,7 +29,8 @@ test('Team Manager alone can configure either schedule; nothing is published ahe
  assert.equal(rows.get('surveyCompletions/'+date+'_2_close_day').closeDayCompleted,true);
 });
 test('Default survey deadline is supported and invalid reminder timing is rejected',()=>{
- const survey={...close,kind:'survey',title:'Daily survey',url:'https://example.test/',publishTime:'16:00',deadlineTime:'22:00',reminderStart:'',reminderEnd:'',reminderInterval:30};
+ const survey={...close,kind:'survey',title:'Daily survey',publishTime:'16:00',deadlineTime:'22:00',reminderStart:'',reminderEnd:'',reminderInterval:30};
+ assert.match(validateTiming(date,'survey',survey,null,at('15:00')).url,/com\.ps_student/);
  assert.deepEqual(validateTiming(date,'survey',survey,null,at('15:00')).reminders,{start:at('16:00'),end:at('22:00'),interval:30});
  for(const changes of [{reminderInterval:3},{reminderStart:'15:55'},{reminderEnd:'22:05'},{deadlineTime:'25:00'}])
   assert.equal(validateTiming(date,'survey',{...survey,...changes},null,at('15:00')).status,400);
