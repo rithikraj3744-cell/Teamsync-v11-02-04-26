@@ -41,8 +41,8 @@ function renderSurveyDashboard(){
   const el=document.getElementById('survey-dashboard');if(!el||!CU)return;
   const today=surveyDay===surveyToday();
   const count=surveyRoster().filter(m=>surveyRecord(m.id)).length;
-  const status=!today||!surveyReady?"View today's status":surveyCurrent?.state==='active'?count+'/'+surveyRoster().length+' survey confirmed':surveyCurrent?.state==='none'?'No college survey today':'No survey published yet';
-  const close=today&&surveyReady&&surveyCloseDay?.state==='active'?' · PCDP Close Day: '+(surveyCloseDay.roster||[]).filter(m=>surveyCloseDayRecord(m.id)).length+'/'+(surveyCloseDay.roster||[]).length+' confirmed':'';
+  const status=!today||!surveyReady?"View today's status":surveyCurrent?.state==='active'?count+'/'+surveyRoster().length+' survey completed':surveyCurrent?.state==='none'?'No college survey today':'No survey published yet';
+  const close=today&&surveyReady&&surveyCloseDay?.state==='active'?' · PCDP Close Day: '+(surveyCloseDay.roster||[]).filter(m=>surveyCloseDayRecord(m.id)).length+'/'+(surveyCloseDay.roster||[]).length+' completed':'';
   el.innerHTML=`<div class="pd-card overview-survey"><div><h4>Daily survey</h4><p>${status}${close}</p></div><button class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday());goTo('surveys')" aria-label="Open today's survey">Open survey</button></div>`;
 }
 let pcdpQrOpen=false;
@@ -76,12 +76,12 @@ function renderCloseDayCard(){
     : showQr?`<button type="button" class="btn btn-s" aria-controls="pcdp-qr-panel" aria-expanded="${pcdpQrOpen}" onclick="togglePcdpQr(this)">Open on phone</button>`
     : `<a class="btn btn-s" href="${surveyEsc(pcdpOpenLink())}">Open PCDP App</a>`;
   return `<section class="survey-close-card" aria-labelledby="close-day-title">
-    <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>4:30–5:30 PM IST · Reminders every 10 minutes until confirmed.</p></div>${exportButton}</header>
+    <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>4:30–5:30 PM IST · Reminders every 10 minutes until completed.</p></div>${exportButton}</header>
     <div class="survey-actions">${open}${!active&&surveyManager()?`<button class="btn btn-p" onclick="publishCloseDay()" ${surveyBusy?'disabled':''}>Publish Close Day</button>`:''}</div>
     ${showQr?`<div id="pcdp-qr-panel" class="pcdp-qr-panel" ${pcdpQrOpen?'':'hidden'}><img src="pcdp-qr.svg" alt="QR code for opening PCDP on your phone" width="140" height="140"><div><strong>Scan with your Android phone</strong><p>Open the link from your camera, then tap Open PCDP App.</p><a href="pcdp.html">Open or copy the phone link</a></div></div>`:''}
     ${active?`<p>Complete Close Day in the PCDP app, then confirm here. TeamSync does not verify PCDP submissions.</p>
-    <details ${surveyManager()?'open':''}><summary><strong>${done} of ${roster.length} confirmed</strong> · View Close Day member status</summary>
-    <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Close Day</th><th scope="col">Confirmed at (IST)</th></tr></thead><tbody>${roster.map(m=>{const r=surveyCloseDayRecord(m.id);return `<tr><td>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' (you)':''}</td><td><span class="survey-badge ${r?'complete':'pending'}">${r?'Confirmed':'Not confirmed'}</span></td><td>${r?.closeDayCompletedAt?surveyTime(r.closeDayCompletedAt):'–'}</td></tr>`;}).join('')}</tbody></table></div></details>`:'<p>Close Day has not been published for this date.</p>'}
+    <details ${surveyManager()?'open':''}><summary><strong>${done} Completed · ${roster.length-done} Pending</strong> · View Close Day member status</summary>
+    <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Close Day</th><th scope="col">Completed at (IST)</th></tr></thead><tbody>${roster.map(m=>{const r=surveyCloseDayRecord(m.id);return `<tr><td>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' (you)':''}</td><td><span class="survey-badge ${r?'complete':'pending'}">${r?'Completed':'Pending'}</span></td><td>${r?.closeDayCompletedAt?surveyTime(r.closeDayCompletedAt):'–'}</td></tr>`;}).join('')}</tbody></table></div></details>`:'<p>Close Day has not been published for this date.</p>'}
   </section>`;
 }
 async function publishCloseDay(){
@@ -103,7 +103,7 @@ function renderCompletionPanel(){
   return `<section class="survey-completion" aria-labelledby="survey-completion-title">
     <header><h3 id="survey-completion-title">Your completion</h3><span>${surveyDateLabel(surveyDay)}</span></header>
     <div class="survey-completion-grid">${actions.map(a=>`<div class="survey-completion-item">
-      <h4>${a.name}</h4><span class="survey-badge ${a.record&&a.assigned?'complete':'pending'}">${!a.active?'Not published':!a.assigned?'Not assigned':a.record?'Confirmed':'Pending'}</span>
+      <h4>${a.name}</h4><span class="survey-badge ${a.record&&a.assigned?'complete':'pending'}">${!a.active?'Not published':!a.assigned?'Not assigned':a.record?'Completed':'Pending'}</span>
       ${a.assigned?`<button type="button" class="btn ${a.record?'btn-s':'btn-p'}" ${surveyBusy?'disabled':''} onclick="setSurveyCompletion(${!a.record},${a.call})">${a.record?a.undo:a.confirm}</button>`:''}
     </div>`).join('')}</div>
   </section>`;
