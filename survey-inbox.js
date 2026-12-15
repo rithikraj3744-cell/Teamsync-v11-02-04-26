@@ -4,6 +4,7 @@ let inboxSession = null;
 let inboxTimer = null;
 
 function openSurveyInbox() {
+  void refreshSurveyPermission();
   paintTeamActivity();
   surveyInboxTick();
   document.getElementById('survey-inbox').showModal();

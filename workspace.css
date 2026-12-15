@@ -382,3 +382,17 @@ body button:disabled{opacity:.55;cursor:not-allowed}
   .survey-open-apps{padding:10px;gap:8px}
   #survey-body .survey-launch-row .btn{min-width:108px;padding-inline:8px}
 }
+
+#sc-surveys>.sh {display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#survey-header-export[hidden]{display:none}
+#survey-header-export .btn{white-space:nowrap;min-height:40px}
+.survey-manager-publish{display:grid;gap:10px;padding:14px 18px;background:var(--s1);border:1px solid var(--b1);border-radius:14px;min-width:0}
+.survey-manager-publish h3{font-size:1rem;margin:0}
+.survey-manager-publish p,.survey-manager-publish small{font-size:.75rem;line-height:1.4;color:var(--t3)}
+.survey-manager-publish .survey-manager-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.survey-manager-buttons>div{min-width:0;display:grid;gap:3px}
+.survey-manager-buttons .btn{min-width:0;text-align:center;line-height:1.2;padding:8px;overflow-wrap:anywhere}
+#survey-body .simple-survey-date{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:3px 0}
+.simple-survey-date .survey-date label{color:var(--t2);font-weight:700;font-size:.77rem}
+#survey-body .survey-members .survey-list-head{padding:16px 18px 10px}
+#enable-inbox-notifications[hidden]{display:none!important}

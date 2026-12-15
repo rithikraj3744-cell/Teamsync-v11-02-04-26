@@ -20,7 +20,7 @@ function surveyDateLabel(day){return new Date(day+'T12:00:00+05:30').toLocaleDat
 function surveyTime(ms){return new Date(ms).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});}
 function stopSurveySync(){surveyUnsubs.forEach(fn=>fn());surveyUnsubs=[];clearInterval(surveyTimer);surveyTimer=null;surveyCurrent=null;surveyCloseDay=null;surveyRecords=[];surveyReady=false;}
 function startSurveySync(){
-  stopSurveySync(); surveyTimingPlans={}; void loadSurveyTiming(); surveyError=''; const loaded=new Set();
+  stopSurveySync(); surveyTimingPlans={}; void loadSurveyTiming(); void refreshSurveyPermission(); surveyError=''; const loaded=new Set();
   const refresh=key=>{loaded.add(key);surveyReady=loaded.size===3;updateSurveyViews();};
   const fail=()=>{surveyError='Survey data could not be loaded. Check your connection and Firebase permissions, then retry.';surveyReady=false;updateSurveyViews();};
   try{
@@ -65,63 +65,80 @@ async function openPcdpApp(){
   try { await launcher.open(); }
   catch { toast('PCDP could not open. Open PCDP from your home screen or Google Play.'); }
 }
-let surveyTimingPlans={}, surveyTimingOpen=new Set(), timingFetchId=0;
-function timingClock(value){
-  return Number.isFinite(value)?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value)):'';
+let surveyTimingPlans={},surveyTimingPreferences={},surveyTimingOpen=new Set(),timingFetchId=0,timingAvailable=false;
+function surveyTimingDefault(kind){
+  return kind==='close-day'?{title:'PCDP Close Day',deadlineTime:'17:30',reminderStop:'',interval:10}:
+    {title:'Daily Survey',deadlineTime:'22:00',reminderStop:'',interval:30};
 }
+function prefsFor(kind){return {...surveyTimingDefault(kind),...surveyTimingPreferences[kind]};}
+function prefTime(value){return surveyTime(Date.parse(surveyDay+'T'+value+':00+05:30'));}
 async function loadSurveyTiming(refresh=true){
   const id=++timingFetchId;
   if(!surveyManager())return;
   try{
-    const {scheduled}=await surveyRequest('survey-timing');
+    const {scheduled,preferences}=await surveyRequest('survey-timing');
     if(id!==timingFetchId)return;
     surveyTimingPlans=scheduled||{};
-    if(refresh&&surveyReady)renderSurveys();
-  }catch{ /* The active settings remain visible if the timing service is briefly offline. */ }
+    surveyTimingPreferences=preferences||{};
+    timingAvailable=true;
+  }catch{
+    if(id!==timingFetchId)return;
+  }
+  if(refresh&&surveyReady)renderSurveys();
+}
+function managerPublishPanel(){
+  if(!surveyManager()||!surveyReady||surveyError)return '';
+  const future=surveyDay>surveyToday();
+  return `<section class="survey-manager-publish" aria-label="Team Manager publish">
+    <div><h3>Publish check-ins</h3><p>${future?'Choose today or a past date to publish.':'Reminders start when you publish and stop at your saved time.'}</p></div>
+    <div class="survey-actions survey-manager-buttons">
+      ${[['survey','Survey',surveyCurrent],['close-day','Close Day',surveyCloseDay]].map(([kind,label,current])=>{
+        const live=current?.state==='active', p=prefsFor(kind);
+        return `<div><button type="button" class="btn ${live?'btn-s':'btn-p'}" ${live||future||surveyBusy||!timingAvailable?'disabled':''} onclick="publishCheckinNow('${kind}')">${live?label+' published':'Publish '+label}</button>
+        <small>Deadline ${prefTime(p.deadlineTime)} IST${surveyTimingPlans[kind]&&!live?' · Earlier schedule saved':''}</small></div>`;
+      }).join('')}
+    </div>
+    ${!timingAvailable?'<button type="button" class="btn btn-s btn-sm" onclick="loadSurveyTiming()">Retry timing settings</button>':''}
+  </section>`;
+}
+async function publishCheckinNow(kind){
+  if(!surveyManager()||!timingAvailable||surveyBusy)return;
+  surveyBusy=true;renderSurveys();
+  try{
+    const result=await surveyRequest('survey-publish-now',{kind});
+    toast(result.notificationsOpen?'Published. Reminders are active.':'Published. The reminder stop time has passed.');
+    await loadSurveyTiming(false);
+  }catch(e){toast(e.message||'Could not publish.');}
+  finally{surveyBusy=false;renderSurveys();}
 }
 function managerTimingPanel(){
-  if(!surveyManager())return '';
-  const forms=[['survey','Daily Survey',surveyCurrent],['close-day','Close Day',surveyCloseDay]].map(([kind,label,published])=>{
-    const current=published?.state==='active'?published:null, draft=surveyTimingPlans[kind], source=current||draft;
-    const isClose=kind==='close-day';
-    const schedule=source?.reminders;
-    const dateId=kind+'-timing';
-    const publishTime=timingClock(source?.publishAt||current?.createdAt)||(isClose?'16:30':'');
-    const deadline=timingClock(source?.deadline)||(isClose?'17:30':'22:00');
-    const start=timingClock(schedule?.start)||(isClose?'16:30':'');
-    const end=timingClock(schedule?.end)||(isClose?'17:30':'');
-    const interval=schedule?.interval||(isClose?10:30);
-    const open=surveyTimingOpen.has(kind)?'open':'';
-    const state=current?'Published':draft?'Scheduled for '+surveyTime(draft.publishAt)+' IST':'Not published';
-    return `<details class="survey-timing-form" data-timing-kind="${kind}" ${open} ontoggle="if(this.open)surveyTimingOpen.add(this.dataset.timingKind);else surveyTimingOpen.delete(this.dataset.timingKind);"><summary><strong>${label} timing</strong><span>${state}</span></summary>
+  if(!surveyManager()||!timingAvailable)return '';
+  const forms=[['survey','Daily Survey'],['close-day','Close Day']].map(([kind,label])=>{
+    const source=prefsFor(kind),id=kind+'-timing',open=surveyTimingOpen.has(kind)?'open':'';
+    return `<details class="survey-timing-form" data-timing-kind="${kind}" ${open} ontoggle="if(this.open)surveyTimingOpen.add(this.dataset.timingKind);else surveyTimingOpen.delete(this.dataset.timingKind);"><summary><strong>${label} timing</strong><span>Deadline ${prefTime(source.deadlineTime)} IST</span></summary>
     <form onsubmit="saveManagerTiming(event,'${kind}')">
-      ${isClose?'':`<div class="survey-form-grid timing-title-grid">
-      <div class="field"><label for="${dateId}-title">Survey title</label><input name="title" data-survey-draft id="${dateId}-title" required maxlength="120" value="${surveyEsc(source?.title||'Daily college survey')}"></div>
-      </div>`}
+      ${kind==='survey'?`<div class="field"><label for="${id}-title">Default survey title</label><input name="title" data-survey-draft id="${id}-title" required maxlength="120" value="${surveyEsc(source.title)}"></div>`:''}
       <div class="survey-form-grid timing-time-grid">
-        <div class="field"><label for="${dateId}-publish">Publish time (IST)</label><input id="${dateId}-publish" data-survey-draft name="publishTime" type="time" value="${publishTime}" ${current?'readonly':''}><small>${current?'Already published':'Blank means publish now for today.'}</small></div>
-        <div class="field"><label for="${dateId}-deadline">Deadline (IST)</label><input id="${dateId}-deadline" data-survey-draft name="deadlineTime" type="time" value="${deadline}" required></div>
-        <div class="field"><label for="${dateId}-start">Reminders start (IST)</label><input id="${dateId}-start" data-survey-draft name="reminderStart" type="time" value="${start}"><small>Blank follows publish time.</small></div>
-        <div class="field"><label for="${dateId}-end">Reminders stop (IST)</label><input id="${dateId}-end" data-survey-draft name="reminderEnd" type="time" value="${end}"><small>Blank follows deadline.</small></div>
-        <div class="field"><label for="${dateId}-interval">Reminder interval (minutes)</label><input id="${dateId}-interval" data-survey-draft name="reminderInterval" type="number" min="5" max="180" step="5" value="${interval}" required></div>
+        <div class="field"><label for="${id}-deadline">Deadline (IST)</label><input id="${id}-deadline" data-survey-draft name="deadlineTime" type="time" value="${surveyEsc(source.deadlineTime)}" required></div>
+        <div class="field"><label for="${id}-end">Reminders stop (IST)</label><input id="${id}-end" data-survey-draft name="reminderStop" type="time" value="${surveyEsc(source.reminderStop)}"><small>Blank follows deadline.</small></div>
+        <div class="field"><label for="${id}-interval">Reminder interval (minutes)</label><input id="${id}-interval" data-survey-draft name="interval" type="number" min="5" max="180" step="5" value="${source.interval}" required></div>
       </div>
-      <div class="survey-actions"><button type="submit" class="btn btn-p" ${surveyBusy?'disabled':''}>${current?'Save '+label+' timing':draft?'Update '+label+' schedule':'Publish or schedule '+label}</button>
-      ${!isClose&&!current?`<button type="button" class="btn btn-s" onclick="markNoSurvey()" ${surveyBusy?'disabled':''}>No college survey today</button>`:''}</div>
+      <div class="survey-actions"><button type="submit" class="btn btn-p" ${surveyBusy?'disabled':''}>Save ${label} timing</button></div>
     </form></details>`;
   });
-  return `<section class="survey-timing-settings" aria-label="Team Manager timing settings"><h3>Team Manager timing</h3><p>Schedules use IST. Reminders stop after completion or at the stop time.</p>${forms.join('')}</section>`;
+  return `<section class="survey-timing-settings" aria-label="Team Manager timing settings"><h3>Team Manager timing</h3><p>Save once to reuse these times. Reminders begin when you publish.</p>${forms.join('')}</section>`;
 }
 async function saveManagerTiming(event,kind){
   event.preventDefault();
-  if(!surveyManager()||!surveyReady||surveyBusy)return;
+  if(!surveyManager()||!surveyReady||!timingAvailable||surveyBusy)return;
   const form=event.currentTarget, fields=Object.fromEntries(new FormData(form));
-  fields.reminderInterval=Number(fields.reminderInterval);
+  fields.interval=Number(fields.interval);
   surveyBusy=true;
   try{
-    const {state}=await surveyRequest('survey-save-timing',{kind,...fields});
+    const result=await surveyRequest('survey-save-defaults',{kind,...fields});
+    surveyTimingPreferences[kind]=result.preferences||fields;
     form.querySelectorAll('[data-survey-draft]').forEach(i=>i.removeAttribute('data-survey-draft'));
-    await loadSurveyTiming(false);
-    toast(state==='scheduled'?'Timing saved. This will publish automatically.':'Timing saved.');
+    toast('Timing saved for future publishes.');
   }catch(e){toast(e.message||'Could not save timing.');}
   finally{surveyBusy=false;renderSurveys();}
 }
@@ -140,8 +157,7 @@ function renderCloseDayCard(){
   return `<section class="survey-close-card" aria-labelledby="close-day-title">
     <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>${surveyEsc(checkinReminderText(surveyCloseDay,'4:30–5:30 PM IST · Reminders every 10 minutes until completed.'))}</p></div></header>
     ${active?`${closeDayChart(roster,done,surveyCloseDay.deadline)}<p>Complete Close Day in the PCDP app, then confirm here. TeamSync does not verify PCDP submissions.</p>
-    <details ${surveyManager()?'open':''}><summary><strong>${done} Completed · ${roster.length-done} Pending</strong> · View Close Day member status</summary>
-    <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Close Day</th><th scope="col">Completed at (IST)</th></tr></thead><tbody>${roster.map(m=>{const r=surveyCloseDayRecord(m.id);return `<tr><td>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' (you)':''}</td><td><span class="survey-badge ${r?'complete':'pending'}">${r?'Completed':'Pending'}</span></td><td>${r?.closeDayCompletedAt?surveyTime(r.closeDayCompletedAt):'–'}</td></tr>`;}).join('')}</tbody></table></div></details>`:'<p>Close Day has not been published for this date.</p>'}
+    ${renderMemberStatus(roster,true)}`:'<p>Close Day has not been published for this date.</p>'}
   </section>`;
 }
 function renderCompletionPanel(){
@@ -174,32 +190,69 @@ function renderOpenApps(){
     ${showQr?`<div id="pcdp-qr-panel" class="pcdp-qr-panel" ${pcdpQrOpen?'':'hidden'}><img src="pcdp-qr.svg" alt="QR code for opening PCDP on your phone" width="140" height="140"><div><strong>Scan with your Android phone</strong><p>Open the link from your camera, then tap Open PCDP App.</p><a href="pcdp.html">Open or copy the phone link</a></div></div>`:''}
   </section>`;
 }
-function renderSurveyTools(){
-  const ready=surveyReady&&!surveyError;
-  const surveyActive=surveyCurrent?.state==='active';
-  const closeActive=surveyCloseDay?.state==='active';
-  const csv=surveyCanExport()&&(surveyActive||closeActive)
-    ? '<button type="button" class="btn btn-p" onclick="exportSurveyCSV()" title="Includes Daily Survey and Close Day">Export CSV</button>':'';
-  return `<section class="survey-workspace-tools" aria-labelledby="survey-tools-title">
-    <div class="survey-tools-head"><h3 id="survey-tools-title">Survey &amp; Close Day controls</h3><span class="survey-note">All times in IST · Reported by members</span></div>
-    <div class="survey-tools-row">
-      <div class="survey-date"><label for="survey-date">Date</label><input id="survey-date" type="date" value="${surveyDay}" onchange="changeSurveyDate(this.value)"><button type="button" class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday())">Today</button></div>
-      ${ready?`<div class="survey-actions survey-shared-actions">
-        <button type="button" class="btn btn-s" onclick="enableSurveyNotifications()">Enable notifications</button>
-        ${surveyManager()&&surveyActive?'<button type="button" class="btn btn-s" onclick="markNoSurvey()">Mark as no survey</button>':''}
-        ${csv}
-      </div>`:''}
-    </div>
-    ${ready&&surveyActive?`<div class="survey-filters survey-shared-filters"><span>Daily Survey member filter</span><input id="survey-search" aria-label="Search members" placeholder="Name or roll no." value="${surveyEsc(surveySearch)}" oninput="surveySearch=this.value;renderSurveys()"><select id="survey-filter" aria-label="Filter completion status" onchange="surveyFilter=this.value;renderSurveys()">${[['all','All members'],['pending','Pending / overdue'],['complete','Completed'],['late','Completed late']].map(([v,l])=>`<option value="${v}" ${surveyFilter===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
-  </section>`;
+let surveyNativeNotifications=null,surveyPermissionPending=false;
+function showSurveyNotificationButton(){
+  return isNativeApp()?surveyNativeNotifications===false:
+    'Notification' in window && 'serviceWorker' in navigator && Notification.permission!=='granted';
 }
-
+function updateInboxPermissionButton(){
+  const button=document.getElementById('enable-inbox-notifications');
+  if(button)button.hidden=!showSurveyNotificationButton();
+}
+async function refreshSurveyPermission(){
+  updateInboxPermissionButton();
+  if(!isNativeApp()||surveyPermissionPending)return;
+  const plugin=window.Capacitor?.Plugins?.SurveyNotifications;
+  if(!plugin?.permissionStatus)return;
+  surveyPermissionPending=true;
+  try{
+    const {granted}=await plugin.permissionStatus();
+    const next=!!granted;
+    if(next!==surveyNativeNotifications){
+      surveyNativeNotifications=next;
+      updateInboxPermissionButton();
+      if(CU&&document.getElementById('sc-surveys')?.classList.contains('active'))renderSurveys();
+    }
+  }catch{}finally{surveyPermissionPending=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshSurveyPermission();});
+async function enableSurveyViewNotifications(){
+  await enableSurveyNotifications();
+  await refreshSurveyPermission();
+  renderSurveys();
+}
+function renderSurveyDate(){
+  const showEnable=showSurveyNotificationButton();
+  return `<div class="simple-survey-date"><div class="survey-date"><label for="survey-date">Date</label><input id="survey-date" type="date" value="${surveyDay}" onchange="changeSurveyDate(this.value)"></div>
+    ${showEnable?`<button type="button" class="btn btn-s btn-sm" onclick="enableSurveyViewNotifications()">Enable notifications</button>`:''}</div>`;
+}
+function renderSurveyHeaderExport(){
+  const header=document.getElementById('survey-header-export');
+  if(!header)return;
+  const can=surveyReady&&!surveyError&&surveyCanExport()&&(surveyCurrent?.state==='active'||surveyCloseDay?.state==='active');
+  header.innerHTML=can?'<button type="button" class="btn btn-p" onclick="exportSurveyCSV()" title="Includes Daily Survey and Close Day">Export CSV</button>':'';
+  header.hidden=!can;
+}
+function renderMemberStatus(rows,close=false){
+  const name=close?'Close Day member status':'Daily Survey member status';
+  return `<section class="survey-members" aria-label="${name}"><div class="survey-list-head"><div><h3>${name}</h3><p>See who completed and who still needs to submit.</p></div></div>
+    <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Reported at (IST)</th></tr></thead><tbody>
+    ${rows.map(m=>{
+      const r=close?surveyCloseDayRecord(m.id):surveyRecord(m.id);
+      const status=close?(r?'complete':'pending'):surveyStatus(m.id);
+      const completedAt=close?r?.closeDayCompletedAt:r?.completedAt;
+      return `<tr><td><div class="survey-person"><span class="survey-avatar">${surveyEsc(ini(m.name))}</span><div><strong>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' <small>(you)</small>':''}</strong><small>${surveyEsc(m.roll||'No roll number')}</small></div></div></td>
+        <td>${surveyEsc(ds(m.dept))}</td><td><span class="survey-badge ${status}">${{complete:'Completed',late:'Completed late',pending:'Pending',overdue:'Overdue'}[status]}</span></td><td>${completedAt?surveyTime(completedAt):'–'}</td></tr>`;
+    }).join('')||'<tr><td colspan="4" class="survey-no-results">No members are assigned.</td></tr>'}
+    </tbody></table></div></section>`;
+}
 function renderSurveys(){
   const el=document.getElementById('survey-body');if(!el||!CU)return;
   // Preserve focus and in-progress manager inputs during realtime updates.
   const active=document.activeElement, focus=active?.id, caret=active?.selectionStart;
   const draft={};el.querySelectorAll('[data-survey-draft]').forEach(i=>{if(i.value!==i.defaultValue)draft[i.id]=i.value;});
-  let html=renderOpenApps()+renderCompletionPanel()+renderSurveyTools();
+  renderSurveyHeaderExport();
+  let html=renderOpenApps()+managerPublishPanel()+renderCompletionPanel()+renderSurveyDate();
   if(surveyError) html+=`<div class="survey-empty" role="alert"><h3>Unable to sync surveys</h3><p>${surveyError}</p><button class="btn btn-p" onclick="startSurveySync()">Retry connection</button></div>`;
   else if(!surveyReady) html+='<div class="survey-empty"><h3>Loading survey status…</h3><p>Connecting to your team workspace.</p></div>';
   if(surveyReady&&!surveyError)html+=managerTimingPanel()+renderCloseDayCard();
@@ -211,10 +264,7 @@ function renderSurveys(){
     const record=surveyRecord(CU.id),closed=Date.now()>surveyCurrent.deadline;
     html+=`<div class="survey-reminder-note"><span>◷ ${surveyEsc(checkinReminderText(surveyCurrent,'Reminders every 30 minutes until completion. No Daily Survey reminders on no-survey days.'))}</span></div><div class="survey-hero"><div><span class="survey-eyebrow">${surveyDateLabel(surveyDay)}</span><h3>${surveyEsc(surveyCurrent.title)}</h3><p>${closed?'Deadline passed':'Due today'.replace('today',surveyDay===surveyToday()?'today':surveyDateLabel(surveyDay))} · ${surveyTime(surveyCurrent.deadline)} IST</p><p class="survey-disclaimer">${record?'Your completion is recorded. ':''}Complete the Daily Survey in PCDP, then confirm here.</p></div><div class="survey-progress"><strong>${pct}<small>%</small></strong><span>team completion</span><progress max="100" value="${pct}" aria-label="Team survey completion">${pct}%</progress><span>${done} of ${total} members</span></div></div>
       <div class="survey-stats"><div><span>Team members</span><strong>${total}</strong><small>Included when published</small></div><div><span>Completed</span><strong class="survey-success">${done}</strong><small>Including late reports</small></div><div><span>${closed?'Overdue':'Pending'}</span><strong class="survey-warning">${total-done}</strong><small>${closed?'No completion reported':'Awaiting completion'}</small></div><div><span>Deadline</span><strong class="survey-clock">${surveyTime(surveyCurrent.deadline)}</strong><small>India Standard Time</small></div></div>
-      <div class="survey-members"><div class="survey-list-head"><div><h3>Member status</h3><p>See who has checked in and who still needs to submit.</p></div></div><div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Reported at (IST)</th></tr></thead><tbody>`;
-    const rows=roster.filter(m=>`${m.name} ${m.roll}`.toLowerCase().includes(surveySearch.toLowerCase())).filter(m=>surveyFilter==='all'||(surveyFilter==='pending'?!surveyRecord(m.id):surveyFilter==='complete'?!!surveyRecord(m.id):surveyStatus(m.id)==='late'));
-    html+=rows.map(m=>{const r=surveyRecord(m.id),status=surveyStatus(m.id);return `<tr><td><div class="survey-person"><span class="survey-avatar">${surveyEsc(ini(m.name))}</span><div><strong>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' <small>(you)</small>':''}</strong><small>${surveyEsc(m.roll||'No roll number')}</small></div></div></td><td>${surveyEsc(ds(m.dept))}</td><td><span class="survey-badge ${status}">${{complete:'✓ Completed',late:'✓ Completed late',pending:'○ Pending',overdue:'! Overdue'}[status]}</span></td><td>${r?surveyTime(r.completedAt):'—'}</td></tr>`;}).join('')||'<tr><td colspan="4" class="survey-no-results">No members match this search or filter.</td></tr>';
-    html+='</tbody></table></div></div>';
+      ${renderMemberStatus(roster)}`;
   }
   el.innerHTML=html;
   Object.entries(draft).forEach(([id,value])=>{const i=document.getElementById(id);if(i)i.value=value;});

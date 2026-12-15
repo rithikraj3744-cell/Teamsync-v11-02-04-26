@@ -29,6 +29,11 @@ public class SurveyNotifications extends Plugin {
             call.resolve();
         });
     }
+    @PluginMethod public void permissionStatus(PluginCall call) {
+        boolean allowed = TeamNotificationDelivery.allowed(getContext()) &&
+            (Build.VERSION.SDK_INT < 33 || getPermissionState("notify") == PermissionState.GRANTED);
+        call.resolve(new JSObject().put("granted", allowed));
+    }
     @PluginMethod public void enable(PluginCall call) {
         String member = call.getString("member", "");
         String secret = call.getString("secret", "");
