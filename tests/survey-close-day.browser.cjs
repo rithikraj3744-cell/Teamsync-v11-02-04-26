@@ -78,6 +78,26 @@ const assert=require('node:assert/strict');
     assert.equal(await page.getByRole('button',{name:'Save Close Day timing'}).count(),1);
     assert.equal(await page.locator('#close-day-timing-deadline').inputValue(),'17:30');
     assert.equal(await page.locator('#close-day-timing-interval').inputValue(),'10');
+    for(const width of [320,390,560,768,1280]){
+      await page.setViewportSize({width,height:844});
+      const geometry=await page.locator('.survey-timing-form[open]').evaluate(form=>{
+        const grid=form.querySelector('.timing-time-grid');
+        const fields=[...grid.querySelectorAll('input')].map(input=>{
+          const {top,left,right,height}=input.getBoundingClientRect();
+          return {top,left,right,height};
+        });
+        return {fields,box:grid.getBoundingClientRect().toJSON(),
+          stacked:getComputedStyle(grid).gridTemplateColumns.split(' ').length===1,
+          overflow:form.scrollWidth>form.clientWidth+1};
+      });
+      assert.equal(geometry.overflow,false,'Timing form overflow at '+width);
+      assert.equal(geometry.stacked,width<768,'Responsive timing layout at '+width);
+      assert.ok(geometry.fields.every(e=>e.height===44&&e.left>=geometry.box.left-1&&e.right<=geometry.box.right+1));
+      if(geometry.stacked)assert.ok(geometry.fields.every((e,i,a)=>!i||(e.left===a[0].left&&e.top>a[i-1].top)));
+      else assert.ok(geometry.fields.every(e=>e.top===geometry.fields[0].top));
+    }
+    await page.setViewportSize({width:390,height:844});
+
     await page.getByText('Daily Survey timing',{exact:true}).click();
     assert.equal(await page.locator('#survey-timing-deadline').inputValue(),'22:00');
     assert.equal(await page.locator('#survey-timing-interval').inputValue(),'30');

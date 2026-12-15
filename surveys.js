@@ -120,8 +120,8 @@ function managerTimingPanel(){
       ${kind==='survey'?`<div class="field"><label for="${id}-title">Default survey title</label><input name="title" data-survey-draft id="${id}-title" required maxlength="120" value="${surveyEsc(source.title)}"></div>`:''}
       <div class="survey-form-grid timing-time-grid">
         <div class="field"><label for="${id}-deadline">Deadline (IST)</label><input id="${id}-deadline" data-survey-draft name="deadlineTime" type="time" value="${surveyEsc(source.deadlineTime)}" required></div>
-        <div class="field"><label for="${id}-end">Reminders stop (IST)</label><input id="${id}-end" data-survey-draft name="reminderStop" type="time" value="${surveyEsc(source.reminderStop)}"><small>Blank follows deadline.</small></div>
-        <div class="field"><label for="${id}-interval">Reminder interval (minutes)</label><input id="${id}-interval" data-survey-draft name="interval" type="number" min="5" max="180" step="5" value="${source.interval}" required></div>
+        <div class="field"><label for="${id}-end">Reminders stop (IST)</label><input id="${id}-end" data-survey-draft name="reminderStop" aria-describedby="${id}-end-help" type="time" value="${surveyEsc(source.reminderStop)}"><small id="${id}-end-help">Blank uses the deadline.</small></div>
+        <div class="field"><label for="${id}-interval">Reminder interval (min)</label><input id="${id}-interval" data-survey-draft name="interval" type="number" min="5" max="180" step="5" value="${source.interval}" required></div>
       </div>
       <div class="survey-actions"><button type="submit" class="btn btn-p" ${surveyBusy?'disabled':''}>Save ${label} timing</button></div>
     </form></details>`;
