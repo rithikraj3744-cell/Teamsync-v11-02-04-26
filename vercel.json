@@ -20,6 +20,10 @@
     {
       "src": "teamsync-icon.png",
       "use": "@vercel/static"
+    },
+    {
+      "src": "pcdp-qr.svg",
+      "use": "@vercel/static"
     }
   ],
   "routes": [

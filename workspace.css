@@ -278,3 +278,41 @@ body button:disabled{opacity:.55;cursor:not-allowed}
 #sc-dash .pd-card{min-width:0;margin:0;padding:clamp(16px,2vw,24px);overflow-wrap:anywhere}
 #sc-dash .pd-head h4,.overview-survey h4{font-size:1rem;font-weight:650}.overview-survey .btn{flex:none}
 @media(max-width:760px){.overview-columns{grid-template-columns:1fr}.overview-heading{align-items:center}.overview-identity>span:last-child{display:none}.overview-identity{padding:4px;border-radius:50%}.overview-counts{grid-template-columns:repeat(2,minmax(0,1fr))}#sc-dash .overview-counts button:nth-child(-n+2){border-bottom:1px solid var(--b1)}#sc-dash .overview-counts button:nth-child(2){border-right:0}.overview-switch{margin-top:14px}}
+
+/* Surveys: use one alignment grid for dates, card actions and member lists. */
+#survey-body {display:grid;gap:18px;min-width:0}
+#survey-body > * {min-width:0;margin:0}
+#survey-body .survey-toolbar {gap:10px 18px}
+#survey-body .survey-date {flex-wrap:wrap;gap:8px;min-width:0}
+#survey-body .survey-date input {max-width:100%;min-width:0}
+#survey-body .survey-actions {display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:0}
+#survey-body .survey-actions .btn,.survey-close-head .btn {display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;white-space:normal;max-width:100%}
+.survey-close-card {display:grid;gap:14px;padding:24px;background:var(--s1);border:1px solid var(--b1);border-radius:14px}
+.survey-close-head {display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.survey-close-head > div {min-width:0}
+.survey-close-head .btn {flex:0 0 auto}
+.survey-close-card h3 {margin:5px 0 4px;line-height:1.25;font-size:1.18rem}
+.survey-close-card p {margin:0;color:var(--t3);font-size:.82rem;line-height:1.55}
+.survey-close-card details {min-width:0;border-top:1px solid var(--b1);padding-top:12px}
+.survey-close-card summary {cursor:pointer;line-height:1.5;font-size:.82rem;overflow-wrap:anywhere}
+.survey-close-card details .survey-table-wrap {margin-top:12px;max-width:100%}
+.survey-close-card .survey-table :is(th,td) {padding:12px 14px}
+.survey-close-card .survey-table td:first-child {white-space:normal;overflow-wrap:anywhere}
+.survey-close-card .survey-table th {white-space:normal;letter-spacing:.02em}
+@media(max-width:540px) {
+  #survey-body {gap:12px}
+  #survey-body .survey-toolbar {align-items:flex-start;flex-direction:column}
+  .survey-close-card {padding:16px;gap:12px}
+  #survey-body .survey-actions {display:grid;grid-template-columns:minmax(0,1fr)}
+  #survey-body .survey-actions .btn {width:100%}
+  #survey-body .survey-reminder-note {flex-wrap:wrap;align-items:flex-start}
+  .survey-close-head {flex-wrap:wrap;gap:8px 12px}
+  .survey-close-card .survey-table :is(th,td) {padding:9px 7px}
+}
+
+.pcdp-qr-panel[hidden] {display:none}
+.pcdp-qr-panel {display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px;border:1px solid var(--b1);border-radius:12px;background:var(--s2)}
+.pcdp-qr-panel img {display:block;width:140px;height:140px;flex:0 0 auto;background:white;border-radius:8px}
+.pcdp-qr-panel > div {min-width:0;flex:1 1 160px}
+.pcdp-qr-panel strong {display:block;margin-bottom:4px}
+.pcdp-qr-panel a {display:inline-block;margin-top:7px;color:var(--acc);font-weight:650}

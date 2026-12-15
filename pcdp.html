@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open PCDP App | TeamSync</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{min-height:100dvh;margin:0;display:grid;place-items:center;padding:20px;background:#151126;color:#f8f5ff;font:16px/1.55 system-ui,sans-serif}main{width:min(100%,420px);padding:24px;border:1px solid #665680;border-radius:20px;background:#211a34}h1{line-height:1.15;margin:.4rem 0}p{color:#d9cbea}a{display:block;text-align:center;padding:12px;border-radius:10px;background:#e6d9ff;color:#221633;font-weight:700;margin:12px 0}a.secondary{background:transparent;color:#eee2ff;border:1px solid #77648e}small{color:#d7c2f8}img{display:block;margin:14px auto;background:white;border-radius:9px}
+</style>
+</head>
+<body><main><small>TEAMSYNC · CLOSE DAY</small><h1>Open PCDP App</h1>
+<p id="help">On Android, open PCDP to finish Close Day. Then return to TeamSync to confirm it.</p>
+<a id="open" href="https://play.google.com/store/apps/details?id=com.ps_student">Open PCDP App</a>
+<a class="secondary" href="https://play.google.com/store/apps/details?id=com.ps_student">Get PCDP on Google Play</a>
+<img id="qr" src="pcdp-qr.svg" alt="Open this page on your Android phone" width="152" height="152" hidden>
+</main><script>
+const store='https://play.google.com/store/apps/details?id=com.ps_student';
+if(/Android/i.test(navigator.userAgent)){
+  document.getElementById('open').href='intent://open#Intent;scheme=psapp;package=com.ps_student;S.browser_fallback_url='+encodeURIComponent(store)+';end';
+}else{
+  document.getElementById('open').hidden=true;
+  document.getElementById('help').textContent='Scan this code with your Android phone, then tap Open PCDP App.';
+  document.getElementById('qr').hidden=false;
+}
+</script></body></html>

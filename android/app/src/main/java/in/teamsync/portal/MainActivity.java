@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SurveyNotifications.class);
         registerPlugin(Downloader.class);
         registerPlugin(AppUpdate.class);
+        registerPlugin(PcdpApp.class);
         super.onCreate(state);
     }
 }

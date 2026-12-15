@@ -9,6 +9,7 @@ const assert=require('node:assert/strict');
       const roster=['manager','captain','member','team_leader','strategist','vice'].map((role,i)=>({id:i+1,role,name:'Test '+role}));
       Object.assign(window,{CU:roster[2],roster,ini:s=>s[0],ds:s=>s,toast:s=>window.lastToast=s,savedDevice:()=>({member:String(CU.id),platform:'android'}),isNativeApp:()=>window.native===true});
     });
+    for(const file of ['styles.css','portal.css','workspace.css'])await page.addStyleTag({path:require('node:path').resolve(file)});
     await page.addScriptTag({path:require('node:path').resolve('surveys.js')});
     await page.evaluate(()=>{
       surveyReady=true;
@@ -27,12 +28,24 @@ const assert=require('node:assert/strict');
       renderSurveys();
     });
     assert.equal(await page.getByRole('button',{name:'Export CSV'}).count(),0);
+    const desktop=page.getByRole('button',{name:'Open on phone'});
+    await desktop.click();
+    assert.equal(await desktop.getAttribute('aria-expanded'),'true');
+    assert.equal(await page.getByRole('img',{name:/QR code/}).getAttribute('src'),'pcdp-qr.svg');
+    await desktop.click();
+    await page.evaluate(()=>{Object.defineProperty(navigator,'userAgent',{configurable:true,value:'Android Chrome'});renderSurveys()});
+    assert.match(await page.getByRole('link',{name:'Open PCDP App'}).getAttribute('href'),/^intent:\/\/open.*scheme=psapp;package=com\.ps_student;.*browser_fallback_url=/);
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:844});
+      const fits=await page.evaluate(()=>[...document.querySelectorAll('.survey-close-head,.survey-actions,.survey-close-card')].every(e=>e.scrollWidth<=e.clientWidth+1));
+      assert.equal(fits,true,'Close Day card must fit at '+width);
+    }
     assert.equal(await page.getByRole('button',{name:'Mark as no survey'}).count(),0);
-    await page.getByRole('button',{name:'I completed Close Day in PS'}).click();
+    await page.getByRole('button',{name:'I completed Close Day in PCDP'}).click();
     await page.getByRole('button',{name:'Undo Close Day confirmation'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'I have completed the survey'}).count(),1);
     await page.getByText('View Close Day member status').click();
-    assert.equal(await page.getByRole('columnheader',{name:'PS Close Day'}).count(),1);
+    assert.equal(await page.getByRole('columnheader',{name:'Close Day'}).count(),1);
     await page.evaluate(()=>exportSurveyCSV());
     assert.deepEqual(await page.evaluate(()=>calls.map(x=>x.action)),['survey-close-day']);
     await page.evaluate(()=>{CU=roster[0];renderSurveys();});
@@ -42,9 +55,11 @@ const assert=require('node:assert/strict');
     await page.evaluate(()=>{surveyCloseDay=oldCloseDay;});
     await page.evaluate(()=>{
       CU=roster[3];native=true;
-      window.Capacitor={Plugins:{Downloader:{saveFile:async args=>{window.saved=args;}}}};
+      window.Capacitor={Plugins:{PcdpApp:{open:async()=>{window.pcdpOpened=true;}},Downloader:{saveFile:async args=>{window.saved=args;}}}};
       renderSurveys();
     });
+    await page.getByRole('button',{name:'Open PCDP App'}).click();
+    await page.waitForFunction(()=>window.pcdpOpened);
     await page.getByRole('button',{name:'Export CSV'}).click();
     await page.waitForFunction(()=>window.saved);
     const saved=await page.evaluate(()=>window.saved);

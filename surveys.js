@@ -42,8 +42,28 @@ function renderSurveyDashboard(){
   const today=surveyDay===surveyToday();
   const count=surveyRoster().filter(m=>surveyRecord(m.id)).length;
   const status=!today||!surveyReady?"View today's status":surveyCurrent?.state==='active'?count+'/'+surveyRoster().length+' survey confirmed':surveyCurrent?.state==='none'?'No college survey today':'No survey published yet';
-  const close=today&&surveyReady&&surveyCloseDay?.state==='active'?' · PS Close Day: '+(surveyCloseDay.roster||[]).filter(m=>surveyCloseDayRecord(m.id)).length+'/'+(surveyCloseDay.roster||[]).length+' confirmed':'';
+  const close=today&&surveyReady&&surveyCloseDay?.state==='active'?' · PCDP Close Day: '+(surveyCloseDay.roster||[]).filter(m=>surveyCloseDayRecord(m.id)).length+'/'+(surveyCloseDay.roster||[]).length+' confirmed':'';
   el.innerHTML=`<div class="pd-card overview-survey"><div><h4>Daily survey</h4><p>${status}${close}</p></div><button class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday());goTo('surveys')" aria-label="Open today's survey">Open survey</button></div>`;
+}
+let pcdpQrOpen=false;
+const PCDP_STORE_URL='https://play.google.com/store/apps/details?id=com.ps_student';
+function pcdpOpenLink(){
+  return /Android/i.test(navigator.userAgent)
+    ? 'intent://open#Intent;scheme=psapp;package=com.ps_student;S.browser_fallback_url='+encodeURIComponent(PCDP_STORE_URL)+';end'
+    : PCDP_STORE_URL;
+}
+function togglePcdpQr(button){
+  const panel=document.getElementById('pcdp-qr-panel');
+  if(!panel)return;
+  pcdpQrOpen=panel.hidden;
+  panel.hidden=!pcdpQrOpen;
+  button.setAttribute('aria-expanded',String(pcdpQrOpen));
+}
+async function openPcdpApp(){
+  const launcher=window.Capacitor?.Plugins?.PcdpApp;
+  if(!launcher?.open){toast('PCDP could not open. Update TeamSync or open PCDP from your home screen.');return;}
+  try { await launcher.open(); }
+  catch { toast('PCDP could not open. Open PCDP from your home screen or Google Play.'); }
 }
 function renderCloseDayCard(){
   const active=surveyCloseDay?.state==='active', roster=active?(surveyCloseDay.roster||[]):[];
@@ -51,18 +71,24 @@ function renderCloseDayCard(){
   const mine=roster.some(m=>String(m.id)===String(CU.id)), confirmed=surveyCloseDayRecord(CU.id);
   const exportButton=surveyCanExport()&&(active||surveyCurrent?.state==='active')
     ? '<button class="btn btn-s btn-sm" onclick="exportSurveyCSV()">Export CSV</button>':'';
-  return `<section class="survey-publish" aria-labelledby="close-day-title"><div class="survey-list-head"><div><span class="survey-eyebrow">COLLEGE PS PORTAL</span><h3 id="close-day-title">PS Close Day</h3><p>4:30–5:30 PM IST · Reminders every 10 minutes until confirmed.</p></div>${exportButton}</div>
-    ${active?`<div class="survey-hero-actions"><a class="btn btn-s" href="https://ps.bitsathy.ac.in/dashboard" target="_blank" rel="noopener noreferrer">Open PS Portal</a>${mine?`<button class="btn btn-p" ${surveyBusy?'disabled':''} onclick="setSurveyCompletion(${!confirmed},true)">${confirmed?'Undo Close Day confirmation':'I completed Close Day in PS'}</button>`:''}</div>
-    <p class="survey-disclaimer">Confirm after you complete Close Day in PS. TeamSync does not verify the external portal.</p>
+  const androidWeb=/Android/i.test(navigator.userAgent), showQr=!isNativeApp()&&!androidWeb;
+  const open=isNativeApp()
+    ? '<button type="button" class="btn btn-s" onclick="openPcdpApp()">Open PCDP App</button>'
+    : showQr?`<button type="button" class="btn btn-s" aria-controls="pcdp-qr-panel" aria-expanded="${pcdpQrOpen}" onclick="togglePcdpQr(this)">Open on phone</button>`
+    : `<a class="btn btn-s" href="${surveyEsc(pcdpOpenLink())}">Open PCDP App</a>`;
+  return `<section class="survey-close-card" aria-labelledby="close-day-title">
+    <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>4:30–5:30 PM IST · Reminders every 10 minutes until confirmed.</p></div>${exportButton}</header>
+    <div class="survey-actions">${open}${active&&mine?`<button class="btn btn-p" ${surveyBusy?'disabled':''} onclick="setSurveyCompletion(${!confirmed},true)">${confirmed?'Undo Close Day confirmation':'I completed Close Day in PCDP'}</button>`:!active&&surveyManager()?`<button class="btn btn-p" onclick="publishCloseDay()" ${surveyBusy?'disabled':''}>Publish Close Day</button>`:''}</div>
+    ${showQr?`<div id="pcdp-qr-panel" class="pcdp-qr-panel" ${pcdpQrOpen?'':'hidden'}><img src="pcdp-qr.svg" alt="QR code for opening PCDP on your phone" width="140" height="140"><div><strong>Scan with your Android phone</strong><p>Open the link from your camera, then tap Open PCDP App.</p><a href="pcdp.html">Open or copy the phone link</a></div></div>`:''}
+    ${active?`<p>Complete Close Day in the PCDP app, then confirm here. TeamSync does not verify PCDP submissions.</p>
     <details ${surveyManager()?'open':''}><summary><strong>${done} of ${roster.length} confirmed</strong> · View Close Day member status</summary>
-    <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">PS Close Day</th><th scope="col">Confirmed at (IST)</th></tr></thead><tbody>${roster.map(m=>{const r=surveyCloseDayRecord(m.id);return `<tr><td>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' (you)':''}</td><td><span class="survey-badge ${r?'complete':'pending'}">${r?'Confirmed':'Not confirmed'}</span></td><td>${r?.closeDayCompletedAt?surveyTime(r.closeDayCompletedAt):'–'}</td></tr>`;}).join('')}</tbody></table></div></details>`
-    :`<p>Close Day has not been published for this date.</p>${surveyManager()?'<button class="btn btn-p" onclick="publishCloseDay()" '+(surveyBusy?'disabled':'')+'>Publish Close Day</button>':''}`}
+    <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Close Day</th><th scope="col">Confirmed at (IST)</th></tr></thead><tbody>${roster.map(m=>{const r=surveyCloseDayRecord(m.id);return `<tr><td>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' (you)':''}</td><td><span class="survey-badge ${r?'complete':'pending'}">${r?'Confirmed':'Not confirmed'}</span></td><td>${r?.closeDayCompletedAt?surveyTime(r.closeDayCompletedAt):'–'}</td></tr>`;}).join('')}</tbody></table></div></details>`:'<p>Close Day has not been published for this date.</p>'}
   </section>`;
 }
 async function publishCloseDay(){
   if(!surveyManager()||!surveyReady||surveyBusy)return;
   surveyBusy=true;renderSurveys();
-  try{await surveyRequest('survey-publish-close-day');toast('PS Close Day published.');}
+  try{await surveyRequest('survey-publish-close-day');toast('PCDP Close Day published.');}
   catch(e){toast(e.message||'Could not publish Close Day. Try again.');}
   finally{surveyBusy=false;renderSurveys();}
 }
@@ -78,7 +104,7 @@ function renderSurveys(){
   if(!surveyReady||surveyError){/* status shown above */}
   else if(!surveyCurrent || surveyCurrent.state==='none'){
     html+=`<div class="survey-empty"><div class="survey-empty-icon">▤</div><h3>${surveyCurrent?.state==='none'?'No college survey today':'No survey published for this day'}</h3><p>${surveyDateLabel(surveyDay)} · No reminders will be sent. Your Team Manager can publish a survey when available.</p></div>`;
-    if(surveyManager())html+=`<form class="survey-publish" onsubmit="publishSurvey(event)"><div><span class="survey-eyebrow">TEAM MANAGER</span><h3>Publish a daily survey</h3><p>Add the college survey link and its actual deadline. All current members will be included.</p></div><div class="survey-form-grid"><div class="field"><label for="survey-title">Survey title</label><input data-survey-draft id="survey-title" required maxlength="120" value="Daily college survey"></div><div class="field"><label for="survey-link">College survey / portal link</label><input data-survey-draft id="survey-link" type="url" required value="https://ps.bitsathy.ac.in/dashboard"></div><div class="field"><label for="survey-deadline">Deadline (IST)</label><input data-survey-draft id="survey-deadline" type="time" required value="22:00"></div></div><button class="btn btn-p" ${surveyBusy?'disabled':''}>${surveyBusy?'Publishing…':'Publish survey'}</button> <button type="button" class="btn btn-s" onclick="markNoSurvey()" ${surveyBusy?'disabled':''}>No college survey today</button></form>`;
+    if(surveyManager())html+=`<form class="survey-publish" onsubmit="publishSurvey(event)"><div><span class="survey-eyebrow">TEAM MANAGER</span><h3>Publish a daily survey</h3><p>Add the college survey link and its actual deadline. All current members will be included.</p></div><div class="survey-form-grid"><div class="field"><label for="survey-title">Survey title</label><input data-survey-draft id="survey-title" required maxlength="120" value="Daily college survey"></div><div class="field"><label for="survey-link">College survey / portal link</label><input data-survey-draft id="survey-link" type="url" required value="https://ps.bitsathy.ac.in/dashboard"></div><div class="field"><label for="survey-deadline">Deadline (IST)</label><input data-survey-draft id="survey-deadline" type="time" required value="22:00"></div></div><div class="survey-actions"><button class="btn btn-p" ${surveyBusy?'disabled':''}>${surveyBusy?'Publishing…':'Publish survey'}</button> <button type="button" class="btn btn-s" onclick="markNoSurvey()" ${surveyBusy?'disabled':''}>No college survey today</button></div></form>`;
   }else{
     const roster=surveyRoster(),done=roster.filter(m=>surveyRecord(m.id)).length,total=roster.length,pct=total?Math.round(done/total*100):0;
     const mine=roster.some(m=>String(m.id)===String(CU.id)),record=surveyRecord(CU.id),closed=Date.now()>surveyCurrent.deadline;
@@ -116,7 +142,7 @@ async function setSurveyCompletion(completed,closeDay=false){
   surveyBusy=true;renderSurveys();
   try{
     await surveyRequest(closeDay?'survey-close-day':'survey-complete',{completed});
-    toast(closeDay?(completed?'PS Close Day confirmed.':'PS Close Day confirmation removed.'):(completed?'Your completion has been recorded.':'Your status is pending again.'));
+    toast(closeDay?(completed?'PCDP Close Day confirmed.':'PCDP Close Day confirmation removed.'):(completed?'Your completion has been recorded.':'Your status is pending again.'));
   }catch(e){toast(e.message||'Status was not saved. Check your connection and try again.');}
   finally{surveyBusy=false;renderSurveys();}
 }

@@ -39,7 +39,7 @@ test('Close Day stays independent of survey completion; CSV is leader-only',asyn
  for(const id of ['3','5']) assert.equal((await action(id,'survey-export')).status,403);
  for(const id of ['1','2','4','6']){
    const {csv}=await action(id,'survey-export');
-   assert.match(csv,/PS Close Day/);assert.match(csv,/"Confirmed"/);assert.match(csv,/ "'|"'  =SUM/);
+   assert.match(csv,/PCDP Close Day/);assert.match(csv,/"Confirmed"/);assert.match(csv,/ "'|"'  =SUM/);
  }
  await action('3','survey-close-day',{completed:false});
  assert.equal(rows.get('surveyCompletions/'+date+'_3_close_day').closeDayCompletedAt,null);
