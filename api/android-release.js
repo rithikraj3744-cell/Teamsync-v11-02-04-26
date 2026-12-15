@@ -1,4 +1,4 @@
-const admin=require('firebase-admin');
+const admin=require('../lib/firebase-services');
 const {createHash,createHmac,createCipheriv,createDecipheriv,randomBytes,timingSafeEqual}=require('node:crypto');
 const {Readable}=require('node:stream');
 const {pipeline}=require('node:stream/promises');
@@ -117,7 +117,7 @@ function handler(services, bootstrapVersion=15){
 }
 module.exports=handler(()=>{
   const credentials=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-  if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(credentials)});
+  admin.app(credentials);
   const key=mac(Buffer.from(process.env.ANDROID_RELEASE_SECRET||credentials.private_key),'teamsync-android-release-storage-v1');
   return {auth:admin.auth(),db:admin.firestore(),key};
 });

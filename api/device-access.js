@@ -1,4 +1,4 @@
-const admin=require('firebase-admin');
+const admin=require('../lib/firebase-services');
 const {issue,deviceAccess,enrollmentStatus,releaseDevice}=require('../lib/device-access');
 module.exports=async(req,res)=>{
   const origin=req.headers.origin;
@@ -11,7 +11,7 @@ module.exports=async(req,res)=>{
   if(req.method==='OPTIONS')return res.status(204).end();
   if(req.method!=='POST')return res.status(405).end();
   try {
-    if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
+
     const {action,member,platform,secret,code,target,targetPlatform}=req.body||{};
     if(!['enroll','resume','issue','reset','activity','register-notifications','unregister-notifications','enrollment-status','release-device','survey-publish','survey-none','survey-complete','survey-close-day','survey-publish-close-day','survey-export'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
     const auth=admin.auth();

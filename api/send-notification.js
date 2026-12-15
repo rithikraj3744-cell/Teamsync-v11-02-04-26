@@ -11,8 +11,8 @@ module.exports=async(req,res)=>{
   const {member,platform,secret,type,id,mode}=req.body||{};
   if(typeof member!=='string'||typeof secret!=='string')return res.status(403).json({error:'Enrolled device required.'});
   try{
-    const admin=require('firebase-admin');
-    if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
+    const admin=require('../lib/firebase-services');
+
     const db=admin.firestore(),auth=admin.auth();
     if(!await deviceAccess(auth,{member,platform,secret},false))return res.status(403).json({error:'Enrolled device required.'});
     const sender=(await db.collection('members').doc(member).get()).data();

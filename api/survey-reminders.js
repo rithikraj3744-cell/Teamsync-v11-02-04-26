@@ -12,8 +12,8 @@ module.exports=async(req,res)=>{
   const received=Buffer.from(req.headers.authorization||'');
   if(closeDay ? identity!=='schedule' : (!expected||received.length!==expected.length||!timingSafeEqual(received,expected)))return res.status(401).json({error:'Unauthorized'});
   try{
-    const admin=require('firebase-admin');
-    if(!admin.apps.length)admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
+    const admin=require('../lib/firebase-services');
+
     const result=await (closeDay?sendCloseDayReminders:scheduled)(admin.firestore(),admin.auth(),admin.messaging());
     console.info('scheduled team notifications',JSON.stringify(result));
     return res.status(200).json(result);
