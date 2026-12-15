@@ -137,17 +137,8 @@ function closeDayChart(roster,done,deadline){
 function renderCloseDayCard(){
   const active=surveyCloseDay?.state==='active', roster=active?(surveyCloseDay.roster||[]):[];
   const done=roster.filter(m=>surveyCloseDayRecord(m.id)).length;
-  const exportButton=surveyCanExport()&&(active||surveyCurrent?.state==='active')
-    ? '<button class="btn btn-s btn-sm" onclick="exportSurveyCSV()" title="Includes Daily Survey and Close Day">Export CSV</button>':'';
-  const androidWeb=/Android/i.test(navigator.userAgent), showQr=!isNativeApp()&&!androidWeb;
-  const open=isNativeApp()
-    ? '<button type="button" class="btn btn-s" onclick="openPcdpApp()">Open PCDP App</button>'
-    : showQr?`<button type="button" class="btn btn-s" aria-controls="pcdp-qr-panel" aria-expanded="${pcdpQrOpen}" onclick="togglePcdpQr(this)">Open on phone</button>`
-    : `<a class="btn btn-s" href="${surveyEsc(pcdpOpenLink())}">Open PCDP App</a>`;
   return `<section class="survey-close-card" aria-labelledby="close-day-title">
-    <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>${surveyEsc(checkinReminderText(surveyCloseDay,'4:30–5:30 PM IST · Reminders every 10 minutes until completed.'))}</p></div>${exportButton}</header>
-    <div class="survey-actions">${open}</div>
-    ${showQr?`<div id="pcdp-qr-panel" class="pcdp-qr-panel" ${pcdpQrOpen?'':'hidden'}><img src="pcdp-qr.svg" alt="QR code for opening PCDP on your phone" width="140" height="140"><div><strong>Scan with your Android phone</strong><p>Open the link from your camera, then tap Open PCDP App.</p><a href="pcdp.html">Open or copy the phone link</a></div></div>`:''}
+    <header class="survey-close-head"><div><span class="survey-eyebrow">PCDP APP</span><h3 id="close-day-title">Close Day</h3><p>${surveyEsc(checkinReminderText(surveyCloseDay,'4:30–5:30 PM IST · Reminders every 10 minutes until completed.'))}</p></div></header>
     ${active?`${closeDayChart(roster,done,surveyCloseDay.deadline)}<p>Complete Close Day in the PCDP app, then confirm here. TeamSync does not verify PCDP submissions.</p>
     <details ${surveyManager()?'open':''}><summary><strong>${done} Completed · ${roster.length-done} Pending</strong> · View Close Day member status</summary>
     <div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Close Day</th><th scope="col">Completed at (IST)</th></tr></thead><tbody>${roster.map(m=>{const r=surveyCloseDayRecord(m.id);return `<tr><td>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' (you)':''}</td><td><span class="survey-badge ${r?'complete':'pending'}">${r?'Completed':'Pending'}</span></td><td>${r?.closeDayCompletedAt?surveyTime(r.closeDayCompletedAt):'–'}</td></tr>`;}).join('')}</tbody></table></div></details>`:'<p>Close Day has not been published for this date.</p>'}
@@ -170,12 +161,41 @@ function renderCompletionPanel(){
     </div>`).join('')}</div>
   </section>`;
 }
+function renderSurveyTools(){
+  const ready=surveyReady&&!surveyError;
+  const surveyActive=surveyCurrent?.state==='active';
+  const closeActive=surveyCloseDay?.state==='active';
+  const url=surveyActive?surveySafeURL(surveyCurrent.url):null;
+  const androidWeb=/Android/i.test(navigator.userAgent), showQr=!isNativeApp()&&!androidWeb;
+  const pcdp=isNativeApp()
+    ? '<button type="button" class="btn btn-s" onclick="openPcdpApp()">Open PCDP App</button>'
+    : showQr?`<button type="button" class="btn btn-s" aria-controls="pcdp-qr-panel" aria-expanded="${pcdpQrOpen}" onclick="togglePcdpQr(this)">Open on phone</button>`
+    : `<a class="btn btn-s" href="${surveyEsc(pcdpOpenLink())}">Open PCDP App</a>`;
+  const csv=surveyCanExport()&&(surveyActive||closeActive)
+    ? '<button type="button" class="btn btn-p" onclick="exportSurveyCSV()" title="Includes Daily Survey and Close Day">Export CSV</button>':'';
+  return `<section class="survey-workspace-tools" aria-labelledby="survey-tools-title">
+    <div class="survey-tools-head"><h3 id="survey-tools-title">Survey &amp; Close Day controls</h3><span class="survey-note">All times in IST · Reported by members</span></div>
+    <div class="survey-tools-row">
+      <div class="survey-date"><label for="survey-date">Date</label><input id="survey-date" type="date" value="${surveyDay}" onchange="changeSurveyDate(this.value)"><button type="button" class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday())">Today</button></div>
+      ${ready?`<div class="survey-actions survey-shared-actions">
+        ${url?`<a class="btn btn-s" href="${surveyEsc(url)}" target="_blank" rel="noopener noreferrer">Open college survey ↗</a>`:''}
+        ${pcdp}
+        <button type="button" class="btn btn-s" onclick="enableSurveyNotifications()">Enable notifications</button>
+        ${surveyManager()&&surveyActive?'<button type="button" class="btn btn-s" onclick="markNoSurvey()">Mark as no survey</button>':''}
+        ${csv}
+      </div>`:''}
+    </div>
+    ${ready&&showQr?`<div id="pcdp-qr-panel" class="pcdp-qr-panel" ${pcdpQrOpen?'':'hidden'}><img src="pcdp-qr.svg" alt="QR code for opening PCDP on your phone" width="140" height="140"><div><strong>Scan with your Android phone</strong><p>Open the link from your camera, then tap Open PCDP App.</p><a href="pcdp.html">Open or copy the phone link</a></div></div>`:''}
+    ${ready&&surveyActive?`<div class="survey-filters survey-shared-filters"><span>Daily Survey member filter</span><input id="survey-search" aria-label="Search members" placeholder="Search name or roll number" value="${surveyEsc(surveySearch)}" oninput="surveySearch=this.value;renderSurveys()"><select id="survey-filter" aria-label="Filter completion status" onchange="surveyFilter=this.value;renderSurveys()">${[['all','All members'],['pending','Pending / overdue'],['complete','Completed'],['late','Completed late']].map(([v,l])=>`<option value="${v}" ${surveyFilter===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
+  </section>`;
+}
+
 function renderSurveys(){
   const el=document.getElementById('survey-body');if(!el||!CU)return;
   // Preserve focus and in-progress manager inputs during realtime updates.
   const active=document.activeElement, focus=active?.id, caret=active?.selectionStart;
   const draft={};el.querySelectorAll('[data-survey-draft]').forEach(i=>{if(i.value!==i.defaultValue)draft[i.id]=i.value;});
-  let html=renderCompletionPanel()+`<div class="survey-toolbar"><div class="survey-date"><label for="survey-date">Survey date</label><input id="survey-date" type="date" value="${surveyDay}" onchange="changeSurveyDate(this.value)"><button class="btn btn-s btn-sm" onclick="changeSurveyDate(surveyToday())">Today</button></div><span class="survey-note">All times in IST · Reported by members</span></div>`;
+  let html=renderCompletionPanel()+renderSurveyTools();
   if(surveyError) html+=`<div class="survey-empty" role="alert"><h3>Unable to sync surveys</h3><p>${surveyError}</p><button class="btn btn-p" onclick="startSurveySync()">Retry connection</button></div>`;
   else if(!surveyReady) html+='<div class="survey-empty"><h3>Loading survey status…</h3><p>Connecting to your team workspace.</p></div>';
   if(surveyReady&&!surveyError)html+=managerTimingPanel()+renderCloseDayCard();
@@ -185,10 +205,9 @@ function renderSurveys(){
   }else{
     const roster=surveyRoster(),done=roster.filter(m=>surveyRecord(m.id)).length,total=roster.length,pct=total?Math.round(done/total*100):0;
     const record=surveyRecord(CU.id),closed=Date.now()>surveyCurrent.deadline;
-    const url=surveySafeURL(surveyCurrent.url);
-    html+=`<div class="survey-reminder-note"><span>◷ ${surveyEsc(checkinReminderText(surveyCurrent,'Reminders every 30 minutes until completion. No Daily Survey reminders on no-survey days.'))}</span><button class="btn btn-s btn-sm" onclick="enableSurveyNotifications()">Enable notifications</button>${surveyManager()?'<button class="btn btn-s btn-sm" onclick="markNoSurvey()">Mark as no survey</button>':''}</div><div class="survey-hero"><div><span class="survey-eyebrow">${surveyDateLabel(surveyDay)}</span><h3>${surveyEsc(surveyCurrent.title)}</h3><p>${closed?'Deadline passed':'Due today'.replace('today',surveyDay===surveyToday()?'today':surveyDateLabel(surveyDay))} · ${surveyTime(surveyCurrent.deadline)} IST</p><div class="survey-hero-actions">${url?`<a class="btn btn-p" href="${surveyEsc(url)}" target="_blank" rel="noopener noreferrer">Open college survey ↗</a>`:''}</div><p class="survey-disclaimer">${record?'Your completion is recorded. ':''}Opening the link does not mark you complete. Status is self-reported.</p></div><div class="survey-progress"><strong>${pct}<small>%</small></strong><span>team completion</span><progress max="100" value="${pct}" aria-label="Team survey completion">${pct}%</progress><span>${done} of ${total} members</span></div></div>
+    html+=`<div class="survey-reminder-note"><span>◷ ${surveyEsc(checkinReminderText(surveyCurrent,'Reminders every 30 minutes until completion. No Daily Survey reminders on no-survey days.'))}</span></div><div class="survey-hero"><div><span class="survey-eyebrow">${surveyDateLabel(surveyDay)}</span><h3>${surveyEsc(surveyCurrent.title)}</h3><p>${closed?'Deadline passed':'Due today'.replace('today',surveyDay===surveyToday()?'today':surveyDateLabel(surveyDay))} · ${surveyTime(surveyCurrent.deadline)} IST</p><p class="survey-disclaimer">${record?'Your completion is recorded. ':''}Opening the link does not mark you complete. Status is self-reported.</p></div><div class="survey-progress"><strong>${pct}<small>%</small></strong><span>team completion</span><progress max="100" value="${pct}" aria-label="Team survey completion">${pct}%</progress><span>${done} of ${total} members</span></div></div>
       <div class="survey-stats"><div><span>Team members</span><strong>${total}</strong><small>Included when published</small></div><div><span>Completed</span><strong class="survey-success">${done}</strong><small>Including late reports</small></div><div><span>${closed?'Overdue':'Pending'}</span><strong class="survey-warning">${total-done}</strong><small>${closed?'No completion reported':'Awaiting completion'}</small></div><div><span>Deadline</span><strong class="survey-clock">${surveyTime(surveyCurrent.deadline)}</strong><small>India Standard Time</small></div></div>
-      <div class="survey-members"><div class="survey-list-head"><div><h3>Member status</h3><p>See who has checked in and who still needs to submit.</p></div></div><div class="survey-filters"><input id="survey-search" aria-label="Search members" placeholder="Search name or roll number…" value="${surveyEsc(surveySearch)}" oninput="surveySearch=this.value;renderSurveys()"><select id="survey-filter" aria-label="Filter completion status" onchange="surveyFilter=this.value;renderSurveys()">${[['all','All members'],['pending','Pending / overdue'],['complete','Completed'],['late','Completed late']].map(([v,l])=>`<option value="${v}" ${surveyFilter===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Reported at (IST)</th></tr></thead><tbody>`;
+      <div class="survey-members"><div class="survey-list-head"><div><h3>Member status</h3><p>See who has checked in and who still needs to submit.</p></div></div><div class="survey-table-wrap"><table class="survey-table"><thead><tr><th scope="col">Member</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col">Reported at (IST)</th></tr></thead><tbody>`;
     const rows=roster.filter(m=>`${m.name} ${m.roll}`.toLowerCase().includes(surveySearch.toLowerCase())).filter(m=>surveyFilter==='all'||(surveyFilter==='pending'?!surveyRecord(m.id):surveyFilter==='complete'?!!surveyRecord(m.id):surveyStatus(m.id)==='late'));
     html+=rows.map(m=>{const r=surveyRecord(m.id),status=surveyStatus(m.id);return `<tr><td><div class="survey-person"><span class="survey-avatar">${surveyEsc(ini(m.name))}</span><div><strong>${surveyEsc(m.name)}${String(m.id)===String(CU.id)?' <small>(you)</small>':''}</strong><small>${surveyEsc(m.roll||'No roll number')}</small></div></div></td><td>${surveyEsc(ds(m.dept))}</td><td><span class="survey-badge ${status}">${{complete:'✓ Completed',late:'✓ Completed late',pending:'○ Pending',overdue:'! Overdue'}[status]}</span></td><td>${r?surveyTime(r.completedAt):'—'}</td></tr>`;}).join('')||'<tr><td colspan="4" class="survey-no-results">No members match this search or filter.</td></tr>';
     html+='</tbody></table></div></div>';

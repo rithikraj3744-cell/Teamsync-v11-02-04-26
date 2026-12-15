@@ -346,3 +346,23 @@ body button:disabled{opacity:.55;cursor:not-allowed}
 .survey-timing-form .field input{width:100%;min-width:0}
 .close-day-progress.survey-hero{margin:0;padding:18px;min-width:0}
 .close-day-stats.survey-stats{margin:0}
+
+.survey-workspace-tools{display:grid;min-width:0;gap:12px;padding:16px 20px;border:1px solid var(--b1);border-radius:14px;background:var(--s1)}
+.survey-tools-head,.survey-tools-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;min-width:0}
+.survey-tools-head{justify-content:space-between}
+.survey-tools-head h3{font-size:1rem;margin:0}
+.survey-tools-row .survey-date{flex:0 1 auto}
+.survey-tools-row .survey-date label{font-size:.76rem;font-weight:700;color:var(--t2)}
+.survey-tools-row .survey-date input{padding:8px 10px}
+.survey-tools-row .survey-shared-actions{flex:1 1 360px}
+#survey-body .survey-shared-filters{padding:10px 0 0;margin:0;flex-wrap:wrap;border-top:1px solid var(--b1)}
+.survey-shared-filters span{font-size:.75rem;font-weight:700;color:var(--t2)}
+.survey-shared-filters :is(input,select){min-width:0}
+@media(max-width:540px){
+  .survey-workspace-tools{padding:12px}
+  #survey-body .survey-shared-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .survey-tools-row .survey-shared-actions{flex-basis:100%}
+  .survey-shared-filters span{flex:1 1 100%}
+  .survey-shared-filters input{flex:1 1 140px}
+  .survey-shared-filters select{flex:1 1 105px}
+}
