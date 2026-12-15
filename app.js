@@ -527,7 +527,7 @@ function buildNav(){
   ];
   if(CU.role==='captain'||hasElevatedAccess()) tabs.push({id:'admin',lbl:'Admin',icon:'settings-2'});
 
-  const symbol = name => `<svg class="ui-icon" aria-hidden="true"><use href="#ui-${name}"></use></svg>`;
+  const symbol = workspaceIcon;
   const groups = [
     ['Workspace', ['dash','surveys','tasks','announce']],
     ['Progress', ['leetcode','reports','roadmap','aptitude','hackathon']],
@@ -657,11 +657,11 @@ function renderDash(){
       const isActive = isCaptainOnLeave();
       if(isActive){
         dashBannerEl.innerHTML = `<div class="info-pill" style="margin-bottom:18px;background:rgba(252,211,77,.07);border-color:rgba(252,211,77,.28);color:var(--acc4)">
-          ✈ <strong>${capName}</strong> is currently absent — <strong>${vcName}</strong> is acting as Captain with full access.
+          <svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> <strong>${capName}</strong> is currently absent — <strong>${vcName}</strong> is acting as Captain with full access.
         </div>`;
       } else {
         dashBannerEl.innerHTML = `<div class="info-pill" style="margin-bottom:18px;background:rgba(129,140,248,.07);border-color:rgba(129,140,248,.25);color:var(--acc2)">
-          📅 Captain leave scheduled — <strong>${vcName}</strong> will have acting captain access during that period.
+          <svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> Captain leave scheduled — <strong>${vcName}</strong> will have acting captain access during that period.
         </div>`;
       }
     } else {
@@ -784,11 +784,11 @@ function personalDashboardHTML(memberId){
     {num:perf.overall.rate+'%', lbl:'Overall Task Score', color:scoreColor(perf.overall.rate)},
   ];
   if(perf.domain){
-    tiles.push({num:perf.domain.rate+'%', lbl:(domain.emoji||'📁')+' '+domain.name+' Score', color:scoreColor(perf.domain.rate)});
+    tiles.push({num:perf.domain.rate+'%', lbl:domain.name+' Score', icon:'folder', color:scoreColor(perf.domain.rate)});
   } else {
     tiles.push({num:'—', lbl:'No project assigned', color:'var(--t3)'});
   }
-  tiles.push({num:lcTotal, lbl:'💻 LeetCode Solved', color:'var(--acc4)'});
+  tiles.push({num:lcTotal, lbl:'LeetCode Solved', icon:'square-code', color:'var(--acc4)'});
 
   const perfCard = `<div class="pd-card">
     <div class="pd-head"><div><h4>Performance</h4><p>Your score across tasks &amp; project</p></div>
@@ -797,7 +797,7 @@ function personalDashboardHTML(memberId){
     <div class="pd-tiles">
       ${tiles.map(t=>`<div class="pd-tile" style="background:${t.color==='var(--t3)'?'var(--s2)':t.color+'14'};border:1px solid ${t.color==='var(--t3)'?'var(--b1)':t.color+'30'}">
         <div class="pd-tile-num" style="color:${t.color}">${t.num}</div>
-        <div class="pd-tile-lbl">${t.lbl}</div>
+        <div class="pd-tile-lbl">${t.icon?workspaceIcon(t.icon):''} ${escHTML(t.lbl)}</div>
       </div>`).join('')}
     </div>
   </div>`;
@@ -855,7 +855,7 @@ function personalDashboardHTML(memberId){
   const lcProgressPct = lcTarget ? Math.min(100, Math.round(lcTotal/lcTarget*100)) : 0;
   const leetcodeSnapshotCard = `<div class="pd-card">
     <div class="pd-head"><div><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-laptop"></use></svg> LeetCode</h4><p>${lcEntry && lcEntry.handle ? '@'+escHTML(lcEntry.handle) : 'Not linked yet — add it in My Profile'}</p></div>
-      ${lcEntry && lcEntry.streak ? `<span class="pd-head-badge" style="color:var(--acc4);background:rgba(252,211,77,.1);border-color:rgba(252,211,77,.25)">🔥 ${lcEntry.streak}d</span>` : ''}
+      ${lcEntry && lcEntry.streak ? `<span class="pd-head-badge" style="color:var(--acc4);background:rgba(252,211,77,.1);border-color:rgba(252,211,77,.25)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-flame"></use></svg> ${lcEntry.streak}d</span>` : ''}
     </div>
     <div class="pd-tile" style="background:rgba(192,132,252,.08);border:1px solid rgba(192,132,252,.22);margin-top:12px">
       <div class="pd-tile-num" style="color:var(--acc)">${lcTotal}</div>
@@ -1054,9 +1054,9 @@ function renderProfile(){
 
     <div class="card"><div class="ct"><span class="cd" style="background:var(--acc6)"></span><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> Social &amp; Profile Links <span style="font-size:.72rem;color:var(--t3);font-weight:400;margin-left:4px">(visible to all members)</span></div>
       <div class="fg">
-        <div class="field"><label>🔵 LinkedIn URL</label><input id="p-linkedin" type="url" value="${escapeMarkup(m.linkedin)}" placeholder="https://linkedin.com/in/yourname"></div>
-        <div class="field"><label>⚫ GitHub URL</label><input id="p-github" type="url" value="${escapeMarkup(m.github)}" placeholder="https://github.com/yourname"></div>
-        <div class="field"><label>🌐 Portfolio URL</label><input id="p-portfolio" type="url" value="${escapeMarkup(m.portfolio)}" placeholder="https://yourportfolio.com"></div>
+        <div class="field"><label><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> LinkedIn URL</label><input id="p-linkedin" type="url" value="${escapeMarkup(m.linkedin)}" placeholder="https://linkedin.com/in/yourname"></div>
+        <div class="field"><label><svg class="ui-icon" aria-hidden="true"><use href="#ui-square-code"></use></svg> GitHub URL</label><input id="p-github" type="url" value="${escapeMarkup(m.github)}" placeholder="https://github.com/yourname"></div>
+        <div class="field"><label><svg class="ui-icon" aria-hidden="true"><use href="#ui-laptop"></use></svg> Portfolio URL</label><input id="p-portfolio" type="url" value="${escapeMarkup(m.portfolio)}" placeholder="https://yourportfolio.com"></div>
         <div class="field full"><label>LeetCode Profile URL</label><input id="p-leetcode-url" type="url" value="${escapeMarkup(m.leetcodeUrl)}" placeholder="https://leetcode.com/yourname"></div>
       </div>
     </div>
@@ -1144,7 +1144,7 @@ function renderPTagWrap(){
   pSkills.forEach((t,i)=>{
     const chip=document.createElement('span');
     chip.className='tc';
-    chip.innerHTML=`${escHTML(t)}<button onclick="rmPSkill(${i})">×</button>`;
+    chip.innerHTML=`${escHTML(t)}<button onclick="rmPSkill(${i})" aria-label="Remove"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></button>`;
     wrap.appendChild(chip);
   });
   wrap.appendChild(inp);
@@ -1173,10 +1173,10 @@ function addPCourse(preset){
   d.innerHTML=`
     <div class="field"><label>Course Name</label><input type="text" id="pcn-${id}" value="${escapeMarkup(preset?.name)}" placeholder="Python Bootcamp"></div>
     <div class="field"><label>Status</label><select id="pcs-${id}">
-      <option value="completed"${preset&&preset.status==='completed'?' selected':''}>✓ Completed</option>
-      <option value="ongoing"${preset&&preset.status==='ongoing'?' selected':''}>⟳ Ongoing</option>
+      <option value="completed"${preset&&preset.status==='completed'?' selected':''}>Completed</option>
+      <option value="ongoing"${preset&&preset.status==='ongoing'?' selected':''}>Ongoing</option>
     </select></div>
-    <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmPCourse(${id})">✕</button>`;
+    <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmPCourse(${id})" aria-label="Close"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></button>`;
   cont.appendChild(d);
 }
 function rmPCourse(id){const el=document.getElementById('pcr-'+id);if(el)el.remove();pCourseRows=pCourseRows.filter(r=>r!==id)}
@@ -1191,7 +1191,7 @@ function addProjectEntry(preset){
   d.id='ppr-'+id;
   d.innerHTML=`
     <div class="field" style="margin:0"><input type="text" id="ppn-${id}" value="${escapeMarkup(preset)}" placeholder="e.g. AI Chatbot — Python, Flask"></div>
-    <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmProjectEntry(${id})">✕</button>`;
+    <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmProjectEntry(${id})" aria-label="Close"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></button>`;
   cont.appendChild(d);
 }
 function rmProjectEntry(id){const el=document.getElementById('ppr-'+id);if(el)el.remove();pProjectRows=pProjectRows.filter(r=>r!==id)}
@@ -1381,7 +1381,7 @@ function renderReplyPreview(){
   if(!replyingTo){ el.innerHTML=''; return; }
   el.innerHTML=`<div class="reply-bar">
     <div class="reply-bar-txt"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Replying to <strong>${escHTML(replyingTo.uname)}</strong>: ${escHTML((replyingTo.text||'').slice(0,70))}${(replyingTo.text||'').length>70?'…':''}</div>
-    <button class="icon-btn" onclick="cancelReply()">✕</button>
+    <button class="icon-btn" onclick="cancelReply()" aria-label="Close"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></button>
   </div>`;
 }
 
@@ -1577,7 +1577,7 @@ function renderReports(){
         const author=members.find(m=>sid(m.id)===sid(r.uid))||{name:r.uname||'?',dept:'Other',role:'member'};
         const c=dc(author.dept);
         const ft=r.fileType||'txt';
-        const ficon=ft==='pptx'||ft==='ppt'?'📊':ft==='docx'||ft==='doc'?'📝':'📄';
+        const ficon=workspaceIcon(ft==='pptx'||ft==='ppt'?'chart-column':ft==='docx'||ft==='doc'?'notebook-pen':'file-text');
         const ftbadge=`<span style="font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(129,140,248,.1);color:var(--acc2);border:1px solid rgba(129,140,248,.25);text-transform:uppercase;letter-spacing:.04em">${ft.toUpperCase()}</span>`;
         const isBinary=r.chunked||(r.fileData&&r.fileData.length>0)||(r.fileURL&&r.fileURL.length>0);
         return `<div class="report-card">
@@ -1609,7 +1609,7 @@ function renderReports(){
       html+=`<div class="ct" style="margin-bottom:14px"><span class="cd" style="background:var(--acc2)"></span>My Submitted Reports</div>`;
       html+=myReports.map(r=>{
         const ft=r.fileType||'txt';
-        const ficon=ft==='pptx'||ft==='ppt'?'📊':ft==='docx'||ft==='doc'?'📝':'📄';
+        const ficon=workspaceIcon(ft==='pptx'||ft==='ppt'?'chart-column':ft==='docx'||ft==='doc'?'notebook-pen':'file-text');
         const ftbadge=`<span style="font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(129,140,248,.1);color:var(--acc2);border:1px solid rgba(129,140,248,.25);text-transform:uppercase;letter-spacing:.04em">${ft.toUpperCase()}</span>`;
         const isBinary=r.chunked||(r.fileData&&r.fileData.length>0)||(r.fileURL&&r.fileURL.length>0);
         return `
@@ -1819,7 +1819,7 @@ function renderRoadmap(){
   if(isStrat){
     // Strategist: compose form + list all roadmaps they created
     html+=`<div class="card"><div class="ct"><span class="cd" style="background:var(--acc5)"></span>Create Roadmap for a Member</div>
-      <div class="info-pill ip-info" style="margin-bottom:14px">🗺 Roadmap is <strong>private</strong> — visible only to the assigned member &amp; you</div>
+      <div class="info-pill ip-info" style="margin-bottom:14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg> Roadmap is <strong>private</strong> — visible only to the assigned member &amp; you</div>
       <div class="fg">
         <div class="field"><label>Assign To *</label>
           <select id="rm-target">
@@ -1854,7 +1854,7 @@ function renderRoadmap(){
     if(!myRMs.length){
       html = emptyState('🗺','No roadmaps assigned to you yet.<br>The Strategist will create one for you.');
     } else {
-      html = `<div class="info-pill ip-ok" style="margin-bottom:16px">🗺 These roadmaps are <strong>private to you</strong> — only you and the Strategist can see them</div>`;
+      html = `<div class="info-pill ip-ok" style="margin-bottom:16px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-lock"></use></svg> These roadmaps are <strong>private to you</strong> — only you and the Strategist can see them</div>`;
       html += myRMs.map(r=>roadmapCardHTML(r,false)).join('');
     }
   }
@@ -1966,7 +1966,7 @@ function openMemberDetail(id){
   const lcLastSync=lcEntry&&lcEntry.lastSynced?new Date(lcEntry.lastSynced).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   const lcHTML=lcEntry
     ?`<p style="font-size:.86rem;color:var(--t2)"><strong style="color:var(--t1)">${Number(lcTotal)||0}</strong> solved — <span class="lc-easy">${Number(lcEntry.easy)||0} Easy</span> · <span class="lc-medium">${Number(lcEntry.medium)||0} Medium</span> · <span class="lc-hard">${Number(lcEntry.hard)||0} Hard</span></p>
-      ${lcEntry.handle?`<p style="font-size:.75rem;color:var(--t3);margin-top:4px">🤖 <a href="https://leetcode.com/u/${escHTML(lcEntry.handle)}/" target="_blank" rel="noopener" style="color:var(--acc)">@${escHTML(lcEntry.handle)}</a>${lcEntry.streak?` · 🔥 ${lcEntry.streak}-day streak`:''}${lcEntry.rating?` · ⚡ Rating ${lcEntry.rating}`:''}${lcLastSync?` · Synced ${lcLastSync}`:''}</p>`:''}`
+      ${lcEntry.handle?`<p style="font-size:.75rem;color:var(--t3);margin-top:4px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-square-code"></use></svg> <a href="https://leetcode.com/u/${escHTML(lcEntry.handle)}/" target="_blank" rel="noopener" style="color:var(--acc)">@${escHTML(lcEntry.handle)}</a>${lcEntry.streak?` · 🔥 ${lcEntry.streak}-day streak`:''}${lcEntry.rating?` · ⚡ Rating ${lcEntry.rating}`:''}${lcLastSync?` · Synced ${lcLastSync}`:''}</p>`:''}`
     :'<p style="color:var(--t3);font-size:.83rem">No LeetCode handle set yet</p>';
 
   // ── Daily task history (read-only) ──
@@ -1979,7 +1979,7 @@ function openMemberDetail(id){
     ? '<p style="color:var(--t3);font-size:.83rem">No reports submitted</p>'
     : memberReports.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--b1)">
         <div style="min-width:0"><div style="font-size:.85rem;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHTML(r.title||'Weekly Report')}</div><div style="font-size:.7rem;color:var(--t3)">${escHTML(r.time)}</div></div>
-        <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${markupId(r.id)})" style="flex-shrink:0">⬇</button>
+        <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${markupId(r.id)})" style="flex-shrink:0" aria-label="Download report"><svg class="ui-icon" aria-hidden="true"><use href="#ui-download"></use></svg></button>
       </div>`).join('');
 
   // ── Roadmap — stays private to the assigned member + Strategist, same as the Roadmap tab ──
@@ -2000,23 +2000,23 @@ function openMemberDetail(id){
         </div>
       </div>
     </div>
-    ${viewingOther?`<div class="info-pill ip-info" style="margin-bottom:16px">👁 Viewing ${escapeMarkup(m.name)}'s personal dashboard — view only</div>`:''}
+    ${viewingOther?`<div class="info-pill ip-info" style="margin-bottom:16px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-eye"></use></svg> Viewing ${escapeMarkup(m.name)}'s personal dashboard — view only</div>`:''}
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-list"></use></svg> Info</h4><p>${escapeMarkup(m.roll)} · ${escapeMarkup(m.year)}${m.email?' · '+escHTML(m.email):''} · Joined: ${escapeMarkup(m.addedOn)}</p></div>
     ${(m.linkedin||m.github||m.portfolio||m.leetcodeUrl)?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> Links</h4><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-      ${m.linkedin?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.linkedin)}" style="background:rgba(10,102,194,.13);border:1px solid rgba(10,102,194,.3);color:#5b9bd5">🔵 LinkedIn</button>`:''}
-      ${m.github?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.github)}" style="background:rgba(36,41,46,.08);border:1px solid rgba(36,41,46,.28);color:#24292e">⚫ GitHub</button>`:''}
-      ${m.portfolio?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.portfolio)}" style="background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.25);color:#6ee7b7">🌐 Portfolio</button>`:''}
+      ${m.linkedin?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.linkedin)}" style="background:rgba(10,102,194,.13);border:1px solid rgba(10,102,194,.3);color:#5b9bd5"><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> LinkedIn</button>`:''}
+      ${m.github?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.github)}" style="background:rgba(36,41,46,.08);border:1px solid rgba(36,41,46,.28);color:#24292e"><svg class="ui-icon" aria-hidden="true"><use href="#ui-square-code"></use></svg> GitHub</button>`:''}
+      ${m.portfolio?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.portfolio)}" style="background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.25);color:#6ee7b7"><svg class="ui-icon" aria-hidden="true"><use href="#ui-laptop"></use></svg> Portfolio</button>`:''}
       ${m.leetcodeUrl?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.leetcodeUrl)}" style="background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);color:var(--acc)">LeetCode</button>`:''}
     </div></div>`:''}
-    <div class="ds"><h4>🌟 Dream Company</h4><p><strong>${escHTML(m.dream||'—')}</strong>${m.targetRole?' → '+escHTML(m.targetRole):''}</p>${m.dreamWhy?`<p style="margin-top:4px;color:var(--t3)">${escHTML(m.dreamWhy)}</p>`:''}</div>
+    <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-zap"></use></svg> Dream Company</h4><p><strong>${escHTML(m.dream||'—')}</strong>${m.targetRole?' → '+escHTML(m.targetRole):''}</p>${m.dreamWhy?`<p style="margin-top:4px;color:var(--t3)">${escHTML(m.dreamWhy)}</p>`:''}</div>
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-laptop"></use></svg> Projects</h4>${projectsHTML}</div>
-    <div class="ds"><h4>🛠 Skills</h4>${skillsHTML}</div>
+    <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-layers"></use></svg> Skills</h4>${skillsHTML}</div>
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-book-open"></use></svg> Courses</h4>${coursesHTML}</div>
     <div class="ds"><h4>LeetCode</h4>${lcHTML}</div>
     ${performanceCardHTML(m.id)}
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Daily Task History</h4>${taskHistoryHTML}</div>
     ${showReports?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-file-text"></use></svg> Weekly Reports (${memberReports.length})</h4>${reportsHTML}</div>`:''}
-    ${showRoadmap?`<div class="ds"><h4>🗺 Roadmap</h4>${roadmapHTML}</div>`:''}
+    ${showRoadmap?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-route"></use></svg> Roadmap</h4>${roadmapHTML}</div>`:''}
     ${isCap&&!isMe?`<div style="margin-top:20px"><button class="btn btn-d btn-sm" onclick="captainRemove(${markupId(m.id)})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Remove from Team</button></div>`:''}
   `;
   document.getElementById('modal-member').classList.add('open');
@@ -2190,7 +2190,7 @@ function buildTopSolversBars(sortedMembers, max){
   }).filter(x=>x.total>0).slice(0,max);
   if(!withStats.length) return emptyState('📊','No LeetCode data synced yet.');
   const maxVal = Math.max(...withStats.map(x=>x.total));
-  const medals=['🥇','🥈','🥉'];
+  const medals=['trophy','trophy','trophy'].map(workspaceIcon);
   return `<div style="display:flex;flex-direction:column;gap:12px">
     ${withStats.map((x,i)=>{
       const c=dc(x.mm.dept);
@@ -2254,7 +2254,7 @@ function renderLeetCode(){
   </div>
 
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap">
-    <div class="lc-section-lbl" style="margin:0;flex:1">🏅 Member Rankings — ${sorted.length} members</div>
+    <div class="lc-section-lbl" style="margin:0;flex:1"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"></use></svg> Member Rankings — ${sorted.length} members</div>
     ${canEditAll && membersWithHandle > 0 ? `<button class="btn btn-lc-save btn-xs" onclick="syncAllLeetCode()" style="font-size:.75rem;padding:6px 14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Sync All (${membersWithHandle})</button>` : ''}
   </div>
   <div class="lc-grid">
@@ -2306,12 +2306,12 @@ function lcFormHTML(editingMemberId){
   if(isInitial){
     // ── FIRST TIME: just enter handle, stats will be auto-fetched ──
     return memberDisplay + `
-    <div class="info-pill ip-info" style="margin-bottom:14px">🤖 Enter your LeetCode username — stats will be <strong>auto-fetched</strong> from LeetCode. No manual numbers needed!</div>
+    <div class="info-pill ip-info" style="margin-bottom:14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-square-code"></use></svg> Enter your LeetCode username — stats will be <strong>auto-fetched</strong> from LeetCode. No manual numbers needed!</div>
     <div class="fg">
       <div class="field"><label>LeetCode Username *</label><input id="lc-handle" placeholder="e.g. john_doe123" value="${escHTML(prefilledHandle)}"></div>
       <div class="field"><label>Target (total problems)</label><input id="lc-target" type="number" min="0" placeholder="500"></div>
     </div>
-    ${prefilledHandle && !existingEntry ? `<div style="font-size:.75rem;color:var(--t3);margin-top:4px">💡 Handle auto-detected from your profile LeetCode URL</div>` : ''}
+    ${prefilledHandle && !existingEntry ? `<div style="font-size:.75rem;color:var(--t3);margin-top:4px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-zap"></use></svg> Handle auto-detected from your profile LeetCode URL</div>` : ''}
     <div class="act">
       <button class="btn btn-lc-baseline" onclick="saveLeetCode()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Fetch &amp; Save Stats</button>
     </div>`;
@@ -2465,7 +2465,7 @@ function lcCardHTML(m, rank, canEditAll){
   const total = entry ? (entry.easy||0)+(entry.medium||0)+(entry.hard||0) : 0;
   const target = entry && entry.target ? entry.target : 0;
   const pct = target ? Math.min(100, Math.round(total/target*100)) : 0;
-  const rankIcon = rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':`<span style="font-size:.75rem;color:var(--t3);font-family:var(--mono)">#${rank+1}</span>`;
+  const rankIcon = rank<3?workspaceIcon('trophy')+ ' '+(rank+1):`<span style="font-size:.75rem;color:var(--t3);font-family:var(--mono)">#${rank+1}</span>`;
   const lastSync = entry && entry.lastSynced ? new Date(entry.lastSynced).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : (entry ? entry.updatedOn : '');
 
   return `<div class="lc-card">
@@ -2490,13 +2490,13 @@ function lcCardHTML(m, rank, canEditAll){
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       ${entry.rating ? `<span class="lc-rank-badge"><svg class="ui-icon" aria-hidden="true"><use href="#ui-zap"></use></svg> Rating ${entry.rating}</span>` : ''}
-      ${entry.streak ? `<span class="lc-streak">🔥 ${entry.streak}-day streak</span>` : ''}
+      ${entry.streak ? `<span class="lc-streak"><svg class="ui-icon" aria-hidden="true"><use href="#ui-flame"></use></svg> ${entry.streak}-day streak</span>` : ''}
       ${entry.ranking ? `<span style="font-size:.68rem;color:var(--t3)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trophy"></use></svg> Rank #${entry.ranking.toLocaleString()}</span>` : ''}
     </div>
     ${target ? `
     <div style="font-size:.72rem;color:var(--t3);margin-bottom:4px">Progress to ${target} problems — ${pct}%</div>
     <div class="lc-progress-bar"><div class="lc-progress-fill" style="width:${pct}%"></div></div>` : ''}
-    <div class="lc-updated" style="margin-top:8px">🤖 Auto-synced: ${lastSync}</div>
+    <div class="lc-updated" style="margin-top:8px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Auto-synced: ${lastSync}</div>
     ` : `<div class="lc-no-entry">No handle set — tap Add to get started</div>`}
 
     <div class="lc-actions" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">
@@ -2529,9 +2529,9 @@ function renderHackathons(){
         <div class="field"><label>Organiser / Platform *</label><input id="hk-org" placeholder="MoE, Devfolio, Unstop…"></div>
         <div class="field"><label>Mode</label>
           <select id="hk-mode">
-            <option value="Online">🌐 Online</option>
-            <option value="Offline">🏢 Offline</option>
-            <option value="Hybrid">🔀 Hybrid</option>
+            <option value="Online">Online</option>
+            <option value="Offline">Offline</option>
+            <option value="Hybrid">Hybrid</option>
           </select>
         </div>
         <div class="field"><label>Registration Deadline *</label><input id="hk-deadline" type="date"></div>
@@ -2542,9 +2542,9 @@ function renderHackathons(){
         <div class="field"><label>Eligibility</label><input id="hk-elig" placeholder="UG students, All branches…"></div>
         <div class="field"><label>Status</label>
           <select id="hk-status">
-            <option value="open">🟢 Registration Open</option>
-            <option value="upcoming">🔵 Upcoming — Not Yet Open</option>
-            <option value="closed">🔴 Registration Closed</option>
+            <option value="open">Registration Open</option>
+            <option value="upcoming">Upcoming — Not Yet Open</option>
+            <option value="closed">Registration Closed</option>
           </select>
         </div>
         <div class="field full"><label>Registration Link *</label><input id="hk-link" type="url" placeholder="https://unstop.com/hackathons/…"></div>
@@ -2583,11 +2583,11 @@ function renderHackathons(){
   const closed = list.filter(h => effectiveStatusOf(h) === 'closed');
 
   if(active.length){
-    html += `<div class="hk-section-lbl">🟢 Active &amp; Upcoming — ${active.length} hackathon${active.length>1?'s':''}</div>`;
+    html += `<div class="hk-section-lbl"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Active &amp; Upcoming — ${active.length} hackathon${active.length>1?'s':''}</div>`;
     html += active.map(h => hkCardHTML(h, canPost)).join('');
   }
   if(closed.length){
-    html += `<div class="hk-section-lbl" style="margin-top:28px">🔴 Closed — ${closed.length}</div>`;
+    html += `<div class="hk-section-lbl" style="margin-top:28px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-lock"></use></svg> Closed — ${closed.length}</div>`;
     html += closed.map(h => hkCardHTML(h, canPost)).join('');
   }
 
@@ -2607,7 +2607,7 @@ function hkCardHTML(h, canManage){
   const isExpiredClosed = effectiveStatus === 'closed' && h.status !== 'closed'; // deadline passed but not manually closed
   const isClosed = effectiveStatus === 'closed';
 
-  const stLabel  = {open:'🟢 Open',upcoming:'🔵 Upcoming',closed:'🔴 Closed'}[effectiveStatus] || effectiveStatus;
+  const stLabel  = {open:'Open',upcoming:'Upcoming',closed:'Closed'}[effectiveStatus] || effectiveStatus;
   const poster   = members.find(m => sid(m.id)===sid(h.byId)) || {name: h.byName||'Manager', dept:'Other', role:'manager'};
   const pc       = dc(poster.dept);
 
@@ -2623,8 +2623,8 @@ function hkCardHTML(h, canManage){
 
   const metaItems = [
     h.deadline ? `<div class="hk-mi"><div class="hk-ml"><svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> Reg. Deadline</div><div class="hk-mv" style="color:${isClosed?'#888':'var(--acc3)'}">${new Date(h.deadline).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div></div>` : '',
-    h.eventDate ? `<div class="hk-mi"><div class="hk-ml">🗓 Event Date</div><div class="hk-mv">${h.eventDate}</div></div>` : '',
-    h.teamSize  ? `<div class="hk-mi"><div class="hk-ml">👥 Team Size</div><div class="hk-mv">${h.teamSize}</div></div>` : '',
+    h.eventDate ? `<div class="hk-mi"><div class="hk-ml"><svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> Event Date</div><div class="hk-mv">${h.eventDate}</div></div>` : '',
+    h.teamSize  ? `<div class="hk-mi"><div class="hk-ml"><svg class="ui-icon" aria-hidden="true"><use href="#ui-network"></use></svg> Team Size</div><div class="hk-mv">${h.teamSize}</div></div>` : '',
     h.eligibility?`<div class="hk-mi"><div class="hk-ml"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Eligibility</div><div class="hk-mv">${h.eligibility}</div></div>` : '',
   ].filter(Boolean).join('');
 
@@ -2890,7 +2890,7 @@ function addAptQuestionRow(){
   d.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
       <strong style="font-size:.8rem;color:var(--t2)">Question ${aptQRows.length}</strong>
-      <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmAptQuestionRow(${id})">✕ Remove</button>
+      <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmAptQuestionRow(${id})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Remove</button>
     </div>
     <div class="field full" style="margin-bottom:10px"><input type="text" id="aqq-${id}" placeholder="Question text"></div>
     <div style="display:flex;flex-direction:column;gap:8px">
@@ -3047,15 +3047,15 @@ function renderAdmin(){
           <div style="font-size:.75rem;color:var(--t3);margin-top:5px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> ${typeLabel}</div>
           <div style="font-size:.75rem;color:var(--t3)">Applied: ${captainLeave.appliedAt||''}</div>
         </div>
-        <button class="btn btn-d btn-sm" onclick="revokeCaptainLeave()" style="margin-bottom:16px">🔴 Revoke Access — I'm Back Early</button>`;
+        <button class="btn btn-d btn-sm" onclick="revokeCaptainLeave()" style="margin-bottom:16px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-lock"></use></svg> Revoke Access — I'm Back Early</button>`;
     }
 
     leaveCardHTML = `
     <div class="card" style="margin-bottom:18px;position:relative;overflow:hidden">
       <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--acc4),var(--acc3))"></div>
       <div class="ct"><span class="cd" style="background:var(--acc4)"></span>Captain Absence — Delegate Access</div>
-      <div class="info-box ip-info">👑 When you're absent, the <strong>Vice Captain</strong> gets full captain-level access — members, tasks, admin, and all features. Access is <strong>only granted by you</strong> and can be revoked anytime.</div>
-      ${viceMember ? '' : `<div class="info-box ip-warn">⚠ No Vice Captain found. Add a member with the "Vice Captain" role first.</div>`}
+      <div class="info-box ip-info"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"></use></svg> When you're absent, the <strong>Vice Captain</strong> gets full captain-level access — members, tasks, admin, and all features. Access is <strong>only granted by you</strong> and can be revoked anytime.</div>
+      ${viceMember ? '' : `<div class="info-box ip-warn"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> No Vice Captain found. Add a member with the "Vice Captain" role first.</div>`}
       ${leaveStatusHTML}
       ${viceMember && !(captainLeave&&captainLeave.active) ? `
       <div style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap">
@@ -3089,21 +3089,21 @@ function renderAdmin(){
       </div>
 
       <div class="act">
-        <button class="btn btn-p" onclick="applyCaptainLeave()">✈ Apply Leave &amp; Grant Access</button>
+        <button class="btn btn-p" onclick="applyCaptainLeave()"><svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> Apply Leave &amp; Grant Access</button>
       </div>` : ''}
     </div>`;
   }
 
   if(isActingCaptain){
     leaveCardHTML = `<div class="info-box" style="margin-bottom:18px;background:rgba(110,231,183,.08);border-color:rgba(110,231,183,.3);color:var(--acc5)">
-      👑 You have <strong>acting captain access</strong> — the Captain is currently absent. All admin functions are available to you until the Captain returns or revokes access.
+      <svg class="ui-icon" aria-hidden="true"><use href="#ui-user"></use></svg> You have <strong>acting captain access</strong> — the Captain is currently absent. All admin functions are available to you until the Captain returns or revokes access.
     </div>`;
   }
 
   document.getElementById('admin-body').innerHTML=`
     ${leaveCardHTML}
     <div class="card"><div class="ct"><span class="cd" style="background:var(--acc4)"></span>Add New Member</div>
-      <div class="info-pill ip-warn" style="margin-bottom:14px">💡 The team manager issues device enrollment codes in My Profile.</div>
+      <div class="info-pill ip-warn" style="margin-bottom:14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-lock"></use></svg> The team manager issues device enrollment codes in My Profile.</div>
       <div class="fg3">
         <div class="field"><label>Full Name *</label><input id="a-name" placeholder="Priya Rajan"></div>
         <div class="field"><label>Roll No *</label><input id="a-roll" placeholder="22CS046"></div>
@@ -3144,7 +3144,7 @@ function renderAdmin(){
 
     <div class="card" style="margin-top:6px">
       <div class="ct"><span class="cd" style="background:var(--acc2)"></span>Database Info</div>
-      <div class="info-pill ip-ok" style="margin-bottom:14px">🔥 All data is stored in <strong>Firebase Firestore</strong> — every member can log in from any device and see all data in real time.</div>
+      <div class="info-pill ip-ok" style="margin-bottom:14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-layers"></use></svg> All data is stored in <strong>Firebase Firestore</strong> — every member can log in from any device and see all data in real time.</div>
       <div style="font-size:.82rem;color:var(--t3);line-height:1.7">Just share this <strong style="color:var(--t2)">teamsync-firebase.html</strong> file with your team. Everyone opens the same file and all data is shared automatically.</div>
     </div>
   `;
@@ -3630,7 +3630,7 @@ function buildDomainSetupCard(){
           ${domMembers.map(m=>{const c=dc(m.dept);return `<span class="dt-domain-pill" style="border-color:${c}30;color:${c}">
             <span style="width:18px;height:18px;border-radius:50%;background:${c}18;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700">${escapeMarkup(ini(m.name))}</span>
             ${m.name}
-            <button onclick="removeMemberFromDomain('${dom.id}','${m.id}')">×</button>
+            <button onclick="removeMemberFromDomain('${dom.id}','${m.id}')" aria-label="Remove"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></button>
           </span>`}).join('')}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -3810,7 +3810,7 @@ function renderDomainList(){
       <div class="dt-domain-body ${isOpen?'open':''}" id="dt-dombody-${dom.id}">
         <div class="dt-tl-banner">
           <div class="dt-tl-av" style="background:${tlC}18;color:${tlC};border:1.5px solid ${tlC}38">${tl?ini(tl.name):'?'}</div>
-          <div class="dt-tl-info"><div class="dt-tl-label">👑 Team Leader</div><div class="dt-tl-name">${tl?tl.name:'Not assigned'}</div></div>
+          <div class="dt-tl-info"><div class="dt-tl-label"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"></use></svg> Team Leader</div><div class="dt-tl-name">${tl?tl.name:'Not assigned'}</div></div>
           ${pct>0?`<div style="text-align:right;flex-shrink:0">
             <div style="font-size:.82rem;font-weight:700;color:var(--acc5)">${pct}%</div>
             <div style="font-size:.65rem;color:var(--t3)">verified</div>
@@ -3880,7 +3880,7 @@ function renderTaskItem(t, {review=false,myView=false,domainView=false,isTLofDom
   // Checkbox appearance
   let cbClass='';
   let cbContent='';
-  if(st==='verified'){cbClass='verified';cbContent='✓';}
+  if(st==='verified'){cbClass='verified';cbContent=workspaceIcon('circle-check');}
   else if(st==='submitted'){cbClass='submitted';cbContent='◑';}
   else if(st==='overdue_pending'){cbClass='removed';cbContent='!';}
   else if(st==='excused'){cbClass='excused';cbContent='!';}
@@ -3891,8 +3891,8 @@ function renderTaskItem(t, {review=false,myView=false,domainView=false,isTLofDom
     carried:'dt-tag-carried',overdue_pending:'dt-tag-overdue',excused:'dt-tag-excused'
   };
   const tagLabel={
-    pending:'Pending',submitted:'Submitted — Needs Verify',verified:'✓ Verified',
-    carried:'Carried Over',overdue_pending:'⚠ Overdue — Awaiting TL Decision',excused:'Excuse Pending'
+    pending:'Pending',submitted:'Submitted — Needs Verify',verified:'Verified',
+    carried:'Carried Over',overdue_pending:'Overdue — Awaiting TL Decision',excused:'Excuse Pending'
   };
 
   let h=`<div class="dt-task-item status-${st==='overdue_pending'?'overdue':st}" id="dt-ti-${t.id}">
@@ -3905,11 +3905,11 @@ function renderTaskItem(t, {review=false,myView=false,domainView=false,isTLofDom
         ${over&&!['verified','excused','overdue_pending'].includes(st)?`<span class="dt-task-tag dt-tag-overdue"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> Overdue</span>`:''}
         <span>Due: ${dateLabel(t.dueDate)} · 8 PM IST</span>
         ${t.assignedBy?`<span>By: ${t.assignedBy}</span>`:''}
-        ${t.verifiedAt?`<span style="color:var(--acc5)">✓ ${t.verifiedAt}</span>`:''}
+        ${t.verifiedAt?`<span style="color:var(--acc5)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> ${escHTML(t.verifiedAt)}</span>`:''}
       </div>
-      ${t.excuseReason?`<div class="dt-task-reason reason-excuse">💬 Member: "${escHTML(t.excuseReason)}"${t.tlNote?`<br><span style="color:var(--acc5)">✓ TL: "${escHTML(t.tlNote)}"</span>`:''}</div>`:''}
+      ${t.excuseReason?`<div class="dt-task-reason reason-excuse"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg> Member: "${escHTML(t.excuseReason)}"${t.tlNote?`<br><span style="color:var(--acc5)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> TL: "${escHTML(t.tlNote)}"</span>`:''}</div>`:''}
       ${t.memberNote&&st==='submitted'?`<div class="dt-task-reason" style="border-left-color:var(--acc2);color:var(--acc2)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-notebook-pen"></use></svg> Note: "${escHTML(t.memberNote)}"</div>`:''}
-      ${st==='overdue_pending'?`<div class="dt-task-reason" style="border-left-color:var(--acc3);color:var(--acc3)">⏰ This task was not completed on time. TL or Captain must decide: carry it to the next day (with any changes) or dismiss it.</div>`:''}
+      ${st==='overdue_pending'?`<div class="dt-task-reason" style="border-left-color:var(--acc3);color:var(--acc3)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> This task was not completed on time. TL or Captain must decide: carry it to the next day (with any changes) or dismiss it.</div>`:''}
 
       ${t.helpRequest?`<div class="dt-task-reason"><b>Help requested</b> · ${escHTML(t.helpRequest)}${t.helpReply?`<br>Lead: ${escHTML(t.helpReply)}`:''}</div>`:''}
       ${(review && t.helpRequest&&!t.helpReply && ['pending','overdue_pending'].includes(st))||(myView&&isMyTask&&st==='pending'&&(!t.helpRequest||t.helpReply))?`<details class="help-box"><summary>${review?'Reply to help request':'I need help'}</summary><textarea maxlength="1000" aria-label="Help message" id="task-help-${t.id}" rows="2"></textarea><button class="btn btn-p btn-xs" onclick="taskHelp('${t.id}',${review})">Send ${review?'reply':'request'}</button></details>`:''}
@@ -4071,10 +4071,10 @@ function buildSummaryContent(domainFilter, dateFilter){
           return `<div style="display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 12px">
             <div style="font-size:.84rem;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHTML(mr.name)}</div>
             <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;flex-wrap:wrap">
-              ${mr.verified?`<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(110,231,183,.12);color:var(--acc5);border:1px solid rgba(110,231,183,.25)">✓ ${mr.verified}</span>`:''}
+              ${mr.verified?`<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(110,231,183,.12);color:var(--acc5);border:1px solid rgba(110,231,183,.25)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> ${mr.verified}</span>`:''}
               ${mr.submitted?`<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(252,211,77,.1);color:var(--acc4);border:1px solid rgba(252,211,77,.22)">◑ ${mr.submitted}</span>`:''}
               ${mr.pending?`<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(129,140,248,.12);color:var(--acc2);border:1px solid rgba(129,140,248,.25)">• ${mr.pending}</span>`:''}
-              ${mr.overdue?`<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(249,168,212,.1);color:var(--acc3);border:1px solid rgba(249,168,212,.22)">⚠ ${mr.overdue}</span>`:''}
+              ${mr.overdue?`<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(249,168,212,.1);color:var(--acc3);border:1px solid rgba(249,168,212,.22)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> ${mr.overdue}</span>`:''}
               <span style="font-size:.72rem;font-weight:700;color:${mpct===100?'var(--acc5)':'var(--t3)'};font-family:var(--mono);min-width:32px;text-align:right">${mpct}%</span>
             </div>
           </div>`;
@@ -4238,7 +4238,7 @@ async function memberSubmitDone(tid){
   if(!panel)return;
   if(panel.innerHTML){panel.innerHTML='';return}
   panel.innerHTML=`<div class="dt-inline-panel">
-    <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--acc2)">✓ Submit as completed</div>
+    <div style="font-size:.78rem;font-weight:700;margin-bottom:8px;color:var(--acc2)"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Submit as completed</div>
     <textarea id="dt-note-${tid}" placeholder="Optional note to your Team Leader (what you did, any blocker…)"></textarea>
     <div class="act">
       <button class="btn btn-p btn-xs" onclick="confirmSubmitDone('${tid}')">Submit</button>
@@ -4495,7 +4495,7 @@ function buildMemberHistory(memberId, isTLorCap=false){
               // Member sees only that it was removed — no internal reason
               : `<div style="font-size:.7rem;color:var(--acc3);margin-top:2px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> This task was removed by your Team Leader.</div>`
             : ''}
-          ${t.status!=='removed'&&t.excuseReason?`<div style="font-size:.7rem;color:var(--acc);margin-top:2px">💬 Excuse: "${escHTML(t.excuseReason)}"${t.tlNote?` · <span style="color:var(--acc5)">TL: "${escHTML(t.tlNote)}"</span>`:''}</div>`:''}
+          ${t.status!=='removed'&&t.excuseReason?`<div style="font-size:.7rem;color:var(--acc);margin-top:2px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-messages-square"></use></svg> Excuse: "${escHTML(t.excuseReason)}"${t.tlNote?` · <span style="color:var(--acc5)">TL: "${escHTML(t.tlNote)}"</span>`:''}</div>`:''}
           ${t.status!=='removed'&&t.memberNote&&t.status==='verified'?`<div style="font-size:.7rem;color:var(--acc2);margin-top:2px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-notebook-pen"></use></svg> Note: "${escHTML(t.memberNote)}"</div>`:''}
         </div>
         <span style="flex-shrink:0;font-size:.62rem;color:${sc};font-weight:700;padding:1px 6px;border-radius:99px;border:1px solid ${sc}22;background:${sc}10;white-space:nowrap">${t.status}</span>
@@ -4587,6 +4587,7 @@ function nowStr(){return new Date().toLocaleString('en-IN',{weekday:'short',day:
 function escHTML(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function escapeMarkup(s){return escHTML(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function markupId(value){const id=String(value??'');return /^\d+(?:\.\d+)?$/.test(id)?id:'0';}
+function workspaceIcon(name){return '<svg class="ui-icon" aria-hidden="true"><use href="#ui-'+name+'"></use></svg>'}
 function emptyState(icon,msg){return `<div class="empty-state"><span class="ei"><svg class="ui-icon" aria-hidden="true"><use href="#ui-inbox"></use></svg></span><p>${msg}</p></div>`}
 
 function closeMov(id){document.getElementById(id).classList.remove('open')}
@@ -4597,7 +4598,10 @@ window.addEventListener('click',e=>{
 let _toastT;
 function toast(msg,type){
   const t=document.getElementById('toast');
-  t.textContent=msg;t.className='show '+(type||'ok');
+  const glyph=type==='err'?'circle-alert':type==='info'?'bell':'circle-check';
+  const label=String(msg||'').replace(/^[🔔📷🤖🔄📈🗑✅❌⚠]️?\s*/u,'');
+  t.innerHTML=workspaceIcon(glyph);t.append(document.createTextNode(label));
+  t.className='show '+(type||'ok');
   clearTimeout(_toastT);_toastT=setTimeout(()=>{t.className=''},3200);
 }
 
@@ -4701,7 +4705,7 @@ function toggleTheme(){
   const body = document.body;
   const icon = document.getElementById('tt-icon');
   const isLight = body.classList.toggle('light-mode');
-  if(icon) icon.textContent = isLight ? '☀' : '☾';
+  if(icon) icon.innerHTML = workspaceIcon(isLight?'sun':'moon');
   try{ localStorage.setItem('ts-theme', isLight ? 'light' : 'dark'); } catch(e){}
   syncStatusBar(isLight);
 }
@@ -4714,7 +4718,7 @@ function toggleTheme(){
     if(saved === 'light' || (!saved && matchMedia('(prefers-color-scheme: light)').matches)){
       document.body.classList.add('light-mode');
       const icon = document.getElementById('tt-icon');
-      if(icon) icon.textContent = '☀';
+      if(icon) icon.innerHTML = workspaceIcon('sun');
     }
     syncStatusBar(document.body.classList.contains('light-mode'));
   } catch(e){}

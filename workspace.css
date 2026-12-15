@@ -422,3 +422,24 @@ body button:disabled{opacity:.55;cursor:not-allowed}
   #tasks-body .dt-task-actions .btn{min-height:36px}
   #sc-depts .mr{flex-wrap:wrap;gap:8px} #sc-depts .mr .mi{flex:1 1 50%} #sc-depts .mr .mm{display:flex;max-width:100%;flex-wrap:wrap;gap:5px}
 }
+
+/* Shared visual rules for tab controls, content icons and dense layouts. */
+.screen :is(.btn,.icon-btn,.reg-btn,.prof-link-btn,.modal-x),.modal .btn{align-items:center;gap:.42em}
+.screen :is(.btn,.icon-btn,.reg-btn,.prof-link-btn),.modal .btn{display:inline-flex;max-width:100%;min-width:0;text-align:center;justify-content:center;white-space:normal;line-height:1.25}
+.screen :is(.btn,.icon-btn,.reg-btn,.prof-link-btn)>.ui-icon,.modal .btn>.ui-icon{width:1.05em;height:1.05em;flex:0 0 auto;vertical-align:0}
+.screen :is(.ct,.pd-head,.lc-section-lbl,.hk-section-lbl,.hk-ml,.info-pill,.dt-tl-label)>.ui-icon{vertical-align:-.16em}
+.screen .ct,.screen .pd-head{gap:8px;flex-wrap:wrap;min-width:0}
+.screen :is(.card,.pd-card,.hk-card,.msgcard,.rpt,.ricon,.rv-card,.lc-card){min-width:0}
+.screen :is(.pd-tile-lbl,.hk-mv,.lc-streak,.lc-section-lbl,.ri-title,.rm-body,.mbody,.msender,.mention-chip,.info-pill){overflow-wrap:anywhere}
+.screen :is(.stat-grid,.pd-tiles,.hk-meta)>*{min-width:0}
+.screen :is(.hk-meta,.dt-task-meta,.mactions,.cfoot){row-gap:7px}
+.screen .ricon .ui-icon{width:1.2em;height:1.2em}
+.screen .task-history-icon,.screen .dt-task-cb .ui-icon{line-height:1}
+#toast.show{display:flex;gap:8px;align-items:center}
+.tt-thumb .ui-icon{width:13px;height:13px}
+@media(max-width:630px){
+  .screen .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .screen :is(.fg,.hk-meta,.lc-form-grid){min-width:0}
+  .screen :is(.ct,.pd-head)>.btn{max-width:100%}
+  .screen .modal-x{margin-inline-start:auto}
+}

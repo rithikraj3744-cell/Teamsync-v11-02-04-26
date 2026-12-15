@@ -9,7 +9,7 @@
 
   <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="workspace.css?v=tab-alignment1">
+<link rel="stylesheet" href="workspace.css?v=workspace-icons2">
 
 <!-- ══════════ FIREBASE COMPAT SDK (v9 compat — works as normal script tags) ══════════ -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -83,6 +83,11 @@
 </script>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs><symbol id="ui-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></symbol>
 <symbol id="ui-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="ui-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="ui-flame" viewBox="0 0 24 24"><path d="M12 22c-4.4 0-7-2.7-7-6.2 0-2.7 2.1-4.9 3.4-6.6.1 2 1 2.6 2 3.2C11 8.6 13 7 13 2c3.8 3.2 6 8.4 6 13.6 0 3.8-2.7 6.4-7 6.4Z"/><path d="M9 18c0-1.4 1-2.4 3-4 2 1.6 3 2.6 3 4a3 3 0 0 1-6 0Z"/></symbol>
+<symbol id="ui-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.4"/></symbol>
+<symbol id="ui-moon" viewBox="0 0 24 24"><path d="M20.8 14.5A9 9 0 0 1 9.5 3.2a9 9 0 1 0 11.3 11.3Z"/></symbol>
+<symbol id="ui-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></symbol>
 <symbol id="ui-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" />
   <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="ui-book-open" viewBox="0 0 24 24"><path d="M12 5v16" />
   <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol><symbol id="ui-brain" viewBox="0 0 24 24"><path d="M12 18V5" />
@@ -203,7 +208,7 @@
     <div class="setup-card">
       <!-- Step 1: Welcome -->
       <div class="setup-step active" id="stp-1">
-        <div class="setup-title">👋 Welcome, Captain!</div>
+        <div class="setup-title"><svg class="ui-icon" aria-hidden="true"><use href="#ui-user"></use></svg> Welcome, Captain!</div>
         <div class="setup-desc">This is a first-time setup. As Captain, you'll be the first to register. All other members are added by you through the Admin panel.</div>
         <div class="fg">
           <div class="field"><label>Your Full Name *</label><input id="cap-name" placeholder="e.g. Arjun Kumar"></div>
@@ -238,7 +243,7 @@
           <button class="btn btn-p" onclick="setupCaptain()">Create Captain Account →</button>
         </div>
         <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--b1)">
-          <p style="font-size:.82rem;color:var(--t3);line-height:1.6">🔥 <strong style="color:var(--t2)">Firebase powered</strong> — once the Captain creates their account, all members can log in from any device automatically. Just share this HTML file with your team.</p>
+          <p style="font-size:.82rem;color:var(--t3);line-height:1.6"><svg class="ui-icon" aria-hidden="true"><use href="#ui-zap"></use></svg> <strong style="color:var(--t2)">Firebase powered</strong> — once the Captain creates their account, all members can log in from any device automatically. Just share this HTML file with your team.</p>
         </div>
       </div>
     </div>
@@ -286,7 +291,7 @@
       <span class="tb-role-badge" id="tb-rbadge"></span>
       <button id="survey-bell" class="survey-bell" aria-label="Team notifications" aria-haspopup="dialog" onclick="openSurveyInbox()"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="survey-bell-dot" hidden></span></button>
       <button id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode" aria-label="Toggle theme">
-        <span class="tt-thumb" id="tt-icon">🌙</span>
+        <span class="tt-thumb" id="tt-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-moon"></use></svg></span>
       </button>
       <button class="btn-logout" onclick="doLogout()">Sign out</button>
     </div>
@@ -306,7 +311,7 @@
             <div style="font-size:.72rem;color:var(--t3);margin-top:2px" id="mm-role"></div>
           </div>
         </div>
-        <button id="mm-close" onclick="closeMobileMenu()">&#10005;</button>
+        <button id="mm-close" onclick="closeMobileMenu()" aria-label="Close menu"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg></button>
       </div>
       <div id="mm-nav-list" style="overflow-y:auto;flex:1"></div>
       <div id="mobile-menu-footer">
@@ -407,7 +412,7 @@
 <!-- MEMBER DETAIL MODAL -->
 <div class="mov" id="modal-member">
   <div class="modal">
-    <button class="modal-x" onclick="closeMov('modal-member')">✕ Close</button>
+    <button class="modal-x" onclick="closeMov('modal-member')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg> Close</button>
     <div id="modal-member-body"></div>
   </div>
 </div>
@@ -415,7 +420,7 @@
 <!-- APTITUDE TEST MODAL (take / review / results) -->
 <div class="mov" id="modal-apttest">
   <div class="modal">
-    <button class="modal-x" onclick="closeMov('modal-apttest')">✕ Close</button>
+    <button class="modal-x" onclick="closeMov('modal-apttest')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-x"></use></svg> Close</button>
     <div id="modal-apttest-body"></div>
   </div>
 </div>
@@ -433,7 +438,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script defer src="notifications-config.js"></script>
 <script defer src="team-activity.js?v=offline3"></script>
-<script defer src="app.js?v=tab-alignment1"></script>
+<script defer src="app.js?v=workspace-icons2"></script>
 <script defer src="device-login.js?v=offline3"></script>
 <script defer src="surveys.js?v=manager-timing1"></script>
 <script defer src="survey-inbox.js?v=manual-publish1"></script>
