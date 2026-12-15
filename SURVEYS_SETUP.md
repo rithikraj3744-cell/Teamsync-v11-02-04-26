@@ -4,17 +4,17 @@
 
 - Professional light theme by default (saved dark theme is respected), desktop sidebar, and responsive member cards on phones.
 - A Surveys tab for everyone, plus a dashboard shortcut.
-- Only the **captain** can publish a survey or mark a date **No college survey today**. Team managers and other roles do not have these controls.
-- Members mark only their own completion or undo it. The roster and status are visible to all logged-in members and sync through Firestore.
-- Daily history, name/roll search, status filters, completion time, late/overdue labels and CSV export.
+- Only the **Team Manager** can publish a survey or mark a date **No college survey today**.
+- Members mark only their own survey completion and separately confirm PS Close Day (or undo either). The roster and status are visible to all logged-in members and sync through Firestore.
+- Daily history, name/roll search, status filters, completion time, late/overdue labels and CSV export for Team Manager, Captain, Vice Captain, and Team Leader. Android saves via the system file picker.
 - A frozen member roster per published day keeps historical totals consistent.
 - Status is explicitly self-reported. This app does not log in to or verify submissions on the college portal.
 
 ## Reminder behavior
 
-Signed-in members can open the notification bell on any page to see today’s survey. A visible portal tab reminds pending members immediately and then every 30 minutes. This works with the existing Firestore connection, without browser push permission or a scheduler. The bell clears when the member completes the survey or the captain marks the day **No survey**.
+Signed-in members can open the notification bell on any page to see today’s survey. A visible portal tab reminds pending members immediately and then every 30 minutes. This works with the existing Firestore connection, without browser push permission or a scheduler. The bell clears when the member completes the survey or the Team Manager marks the day **No survey**.
 
-For reminders while the app is closed, the server job checks the current date in Asia/Kolkata. For an active survey, it sends a push to each registered, pending member at most once per 30 minutes. Completed members are excluded. Overdue members continue receiving reminders until they mark complete. A captain marking **No survey** stops subsequent sends. Unpublished dates send nothing. Previous days are not reminded after midnight IST.
+For reminders while the app is closed, the server job checks the current date in Asia/Kolkata. For an active survey, it sends a push to each registered, pending member at most once per 30 minutes. Completed members are excluded. Overdue members continue receiving reminders until they mark complete. A Team Manager marking **No survey** stops subsequent sends. Unpublished dates send nothing. Previous days are not reminded after midnight IST.
 
 The scheduler runs at :00 and :30. First delivery is at the next run. A transactional per-member ledger suppresses repeated invocations within 30 minutes. Failed sends are retried at the next eligible interval. Push delivery is best effort; a notification already in flight when status changes cannot be recalled. Web push stores one browser token per member. The Android survey job is independent of that token, so enabling Android reminders does not replace the browser registration.
 
@@ -30,11 +30,11 @@ The local implementation and tests are complete; **no deployment, live scheduler
 3. `vercel.json` schedules `/api/survey-reminders` every 30 minutes. This schedule requires a Vercel plan supporting sub-daily Cron jobs. Hobby permits only daily Cron jobs. On Hobby, remove the `crons` entry and use an external scheduler that calls the same endpoint every 30 minutes with the authorization header. Never put the secret in a URL or frontend file.
 4. In Firebase Console > Project settings > Cloud Messaging > Web Push certificates, obtain the public VAPID key. Put that public key in `notifications-config.js` as `TEAMSYNC_WEB_PUSH_KEY`. Serve `firebase-messaging-sw.js` from the site root over HTTPS. Members click **Enable notifications** and grant permission. The TeamSync APK uses the Android background job described below.
 5. Verify Firestore access to `dailySurveys`, `surveyCompletions`, and the existing `fcmTokens` collection. The Admin SDK alone should access `surveyReminderLedger`.
-6. Publish a test survey as captain; enable notifications on a test member device; verify a pending reminder, mark complete and confirm the next run excludes that member. Mark another test day **No survey** and confirm zero sends. Review the endpoint's `sent`, `failed`, and `missingTokens` counters.
+6. Publish a test survey as Team Manager; enable notifications on a test member device; verify a pending reminder, mark complete and confirm the next run excludes that member. Mark another test day **No survey** and confirm zero sends. Review the endpoint's `sent`, `failed`, and `missingTokens` counters.
 
 ### Existing authentication limitation
 
-This project uses client-side member PIN checks and has no Firebase Authentication session or Firestore rules in this checkout. Captain-only and self-only restrictions in this change are application checks, not tamper-resistant server authorization. Before treating the portal as production-secure, migrate login to authenticated identities and enforce captain/self permissions in Firestore rules or authenticated server endpoints. Do not open Firestore with unrestricted rules to make this feature work. Production rules and credentials have not been inspected or changed.
+Updated clients use the enrolled-device API for survey writes and CSV export. This release does not change legacy direct Firestore access or database rules. Retire legacy writes separately after members have upgraded.
 
 ## Local checks
 

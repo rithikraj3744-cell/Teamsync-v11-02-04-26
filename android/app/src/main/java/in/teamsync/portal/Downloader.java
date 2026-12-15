@@ -21,7 +21,9 @@ public class Downloader extends Plugin {
         Intent data=result.getData();
         if(result.getResultCode()!=Activity.RESULT_OK || data==null || data.getData()==null) { call.reject("Save cancelled"); return; }
         try(OutputStream out=getContext().getContentResolver().openOutputStream(data.getData())) {
-            out.write(Base64.decode(call.getString("data", ""),Base64.DEFAULT)); call.resolve();
-        } catch(Exception e) { call.reject("Could not save the report",e); }
+            if(out==null) throw new java.io.IOException("No output stream");
+            out.write(Base64.decode(call.getString("data", ""),Base64.DEFAULT));
+        } catch(Exception e) { call.reject("Could not save the report",e); return; }
+        call.resolve();
     }
 }

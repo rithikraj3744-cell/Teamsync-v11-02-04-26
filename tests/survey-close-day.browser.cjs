@@ -1,0 +1,56 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.setContent('<div id="survey-dashboard"></div><div id="survey-body"></div>');
+    await page.evaluate(()=>{
+      const roster=['manager','captain','member','team_leader','strategist','vice'].map((role,i)=>({id:i+1,role,name:'Test '+role}));
+      Object.assign(window,{CU:roster[2],roster,ini:s=>s[0],ds:s=>s,toast:s=>window.lastToast=s,savedDevice:()=>({member:String(CU.id),platform:'android'}),isNativeApp:()=>window.native===true});
+    });
+    await page.addScriptTag({path:require('node:path').resolve('surveys.js')});
+    await page.evaluate(()=>{
+      surveyReady=true;
+      surveyCurrent={state:'active',url:'https://example.test',title:'Demo survey',deadline:Date.now()+3600000,roster};
+      window.calls=[];
+      window.accessRequest=async(action,device,input)=>{
+        calls.push({action,device,input});
+        if(action==='survey-close-day'){
+          surveyRecords=[{memberId:device.member,closeDayCompleted:input.completed,closeDayCompletedAt:Date.now()}];
+          return {saved:true};
+        }
+        if(action==='survey-export')return {csv:'\uFEFFName,PS Close Day\r\n"மணி",Confirmed\r\n'};
+        throw Error(action);
+      };
+      renderSurveys();
+    });
+    assert.equal(await page.getByRole('button',{name:'Export CSV'}).count(),0);
+    assert.equal(await page.getByRole('button',{name:'Mark as no survey'}).count(),0);
+    await page.getByRole('button',{name:'I completed Close Day in PS'}).click();
+    await page.getByRole('button',{name:'Undo Close Day confirmation'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'I have completed the survey'}).count(),1);
+    assert.equal(await page.getByRole('columnheader',{name:'PS Close Day'}).count(),1);
+    await page.evaluate(()=>exportSurveyCSV());
+    assert.deepEqual(await page.evaluate(()=>calls.map(x=>x.action)),['survey-close-day']);
+    await page.evaluate(()=>{CU=roster[0];renderSurveys();});
+    assert.equal(await page.getByRole('button',{name:'Mark as no survey'}).count(),1);
+    await page.evaluate(()=>{
+      CU=roster[3];native=true;
+      window.Capacitor={Plugins:{Downloader:{saveFile:async args=>{window.saved=args;}}}};
+      renderSurveys();
+    });
+    await page.getByRole('button',{name:'Export CSV'}).click();
+    await page.waitForFunction(()=>window.saved);
+    const saved=await page.evaluate(()=>window.saved);
+    assert.match(saved.fileName,/^survey-status-\d{4}-\d{2}-\d{2}\.csv$/);
+    assert.equal(saved.mimeType,'text/csv');
+    assert.match(Buffer.from(saved.data,'base64').toString('utf8'),/மணி/);
+    await page.evaluate(()=>{native=false;});
+    const download=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Export CSV'}).click();
+    assert.equal((await download).suggestedFilename(),saved.fileName);
+    console.log('Mobile viewport: Close Day independent, role visibility, native CSV bridge UTF-8, and browser CSV all passed.');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
+
