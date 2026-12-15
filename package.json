@@ -15,5 +15,10 @@
     "test:browser": "node tests/surveys.browser.cjs",
     "android:sync": "node scripts/prepare-android.cjs && cap sync android",
     "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug"
+  },
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "5.10.0"
+    }
   }
 }
