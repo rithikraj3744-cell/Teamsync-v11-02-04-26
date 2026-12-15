@@ -2320,7 +2320,7 @@ function lcFormHTML(editingMemberId){
     const total = (existingEntry.easy||0)+(existingEntry.medium||0)+(existingEntry.hard||0);
     const lastSync = existingEntry.lastSynced ? new Date(existingEntry.lastSynced).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : existingEntry.updatedOn;
     return memberDisplay + `
-    <div class="info-pill ip-ok" style="margin-bottom:14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trending-up"></use></svg> Current total: <strong>${total}</strong> solved &nbsp;·&nbsp; @${existingEntry.handle} &nbsp;·&nbsp; 🔥 ${existingEntry.streak||0}-day streak &nbsp;·&nbsp; Last synced: ${lastSync}</div>
+    <div class="info-pill ip-ok" style="margin-bottom:14px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trending-up"></use></svg> Current total: <strong>${total}</strong> solved &nbsp;·&nbsp; @${existingEntry.handle} &nbsp;·&nbsp; <svg class="ui-icon" aria-hidden="true"><use href="#ui-flame"></use></svg> ${existingEntry.streak||0}-day streak &nbsp;·&nbsp; Last synced: ${lastSync}</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-lc-save" onclick="syncSingleLeetCode(${targetMember.id}).then(()=>{lcClearForm();renderLeetCode()})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh-cw"></use></svg> Sync from LeetCode</button>
       <button class="btn btn-s btn-xs" onclick="lcEditEntry(${targetMember.id})" title="Change handle"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pencil"></use></svg> Change Handle</button>
@@ -2617,7 +2617,7 @@ function hkCardHTML(h, canManage){
     dl.setHours(23,59,59);
     const daysLeft = Math.ceil((dl - new Date()) / 86400000);
     if(daysLeft >= 0 && daysLeft <= 7){
-      urgencyHTML = `<div class="hk-urgency"><span class="udot"></span>${daysLeft===0?'⚠ Deadline is TODAY!':daysLeft+' day'+( daysLeft>1?'s':'')+' left to register!'}</div>`;
+      urgencyHTML = `<div class="hk-urgency"><span class="udot"></span>${daysLeft===0?'<svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> Deadline is today!':daysLeft+' day'+( daysLeft>1?'s':'')+' left to register!'}</div>`;
     }
   }
 
@@ -2762,7 +2762,7 @@ function renderAptitude(){
                 <div style="font-size:.72rem;color:var(--t3)">${ROLES[m.role]}</div>
               </div>
             </div>
-            <button class="btn ${m.aptitudeIncharge?'btn-d':'btn-s'} btn-xs" style="flex-shrink:0" onclick="toggleAptitudeIncharge('${m.id}')">${m.aptitudeIncharge?'✕ Remove':'➕ Assign'}</button>
+            <button class="btn ${m.aptitudeIncharge?'btn-d':'btn-s'} btn-xs" style="flex-shrink:0" onclick="toggleAptitudeIncharge('${m.id}')">${m.aptitudeIncharge?workspaceIcon('trash-2')+' Remove':workspaceIcon('plus')+' Assign'}</button>
           </div>`).join('')}
       </div>
     </div>`;
@@ -2975,7 +2975,7 @@ function openTakeTest(testId, reviewMode){
   }).join('');
 
   document.getElementById('modal-apttest-body').innerHTML = `
-    <h3 style="margin-bottom:6px">${reviewMode?'📋 Review — ':'📝 '}${escHTML(t.title)}</h3>
+    <h3 style="margin-bottom:6px">${reviewMode?'<svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-check"></use></svg> Review — ':'<svg class="ui-icon" aria-hidden="true"><use href="#ui-notebook-pen"></use></svg> '}${escHTML(t.title)}</h3>
     ${t.description?`<p style="color:var(--t3);font-size:.85rem;margin-bottom:16px">${escHTML(t.description)}</p>`:''}
     ${reviewMode?`<div class="info-pill ip-ok" style="margin-bottom:16px">You scored <strong>${mySub.score}/${(t.questions||[]).length}</strong></div>`:''}
     <div id="tt-qs">${qHTML}</div>
@@ -3042,7 +3042,7 @@ function renderAdmin(){
         : `${captainLeave.startDate} ${captainLeave.startTime||'00:00'} → ${captainLeave.endDate} ${captainLeave.endTime||'23:59'}`;
       leaveStatusHTML = `
         <div class="info-box" style="background:${leaveActive?'rgba(110,231,183,.08)':'rgba(252,211,77,.07)'};border-color:${leaveActive?'rgba(110,231,183,.3)':'rgba(252,211,77,.25)'};color:${leaveActive?'var(--acc5)':'var(--acc4)'}">
-          <div style="font-weight:700;margin-bottom:4px">${leaveActive?'🟢 Access currently delegated':'🟡 Leave scheduled (not active yet)'}</div>
+          <div style="font-weight:700;margin-bottom:4px">${leaveActive?'<svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Access currently delegated':'<svg class="ui-icon" aria-hidden="true"><use href="#ui-clock"></use></svg> Leave scheduled (not active yet)'}</div>
           <div><strong>${vcName}</strong> has captain-level access</div>
           <div style="font-size:.75rem;color:var(--t3);margin-top:5px"><svg class="ui-icon" aria-hidden="true"><use href="#ui-calendar"></use></svg> ${typeLabel}</div>
           <div style="font-size:.75rem;color:var(--t3)">Applied: ${captainLeave.appliedAt||''}</div>
@@ -3340,7 +3340,7 @@ function performanceCardHTML(memberId){
     const d=perf.domain;
     html+=`<div style="flex:1;min-width:150px;text-align:center;padding:16px 10px;background:var(--s2);border-radius:12px;border:1px solid var(--b1)">
       <div style="font-size:2rem;font-weight:800;color:${scoreColor(d.rate)}">${d.rate}%</div>
-      <div style="font-size:.72rem;color:var(--t3);margin-top:3px;font-weight:600">${d.emoji} ${escHTML(d.name)} Score</div>
+      <div style="font-size:.72rem;color:var(--t3);margin-top:3px;font-weight:600"><svg class="ui-icon" aria-hidden="true"><use href="#ui-folder"></use></svg> ${escHTML(d.name)} Score</div>
       <div style="font-size:.68rem;color:var(--t4);margin-top:4px">${d.verified}/${d.total} verified${d.psName?' · '+escHTML(d.psName):''}</div>
     </div>`;
   } else {
@@ -3680,7 +3680,7 @@ function buildAssignCard(isCap,myDom){
   if(!assignableDomains.length){
     return `<div class="card" style="margin-bottom:18px">
       <div class="ct"><span class="cd" style="background:var(--acc4)"></span>Assign Task</div>
-      <div class="info-pill" style="margin-bottom:0">⚠ ${isCap ? 'No domains created yet — create a domain above first.' : 'You are not assigned as a Team Leader to any domain yet.'}</div>
+      <div class="info-pill" style="margin-bottom:0"><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-alert"></use></svg> ${isCap ? 'No domains created yet — create a domain above first.' : 'You are not assigned as a Team Leader to any domain yet.'}</div>
     </div>`;
   }
 
@@ -3701,7 +3701,7 @@ function buildAssignCard(isCap,myDom){
 
   // Domain select options: prepend blank placeholder when multiple domains (Captain / multi-domain TL)
   const domainOptions = (assignableDomains.length > 1 ? `<option value="">— Select Domain —</option>` : '')
-    + assignableDomains.map(d=>`<option value="${d.id}" ${d.id===autoSelectDomain?'selected':''}>${d.emoji||'📁'} ${d.name}</option>`).join('');
+    + assignableDomains.map(d=>`<option value="${d.id}" ${d.id===autoSelectDomain?'selected':''}>${d.name}</option>`).join('');
 
   return `<div class="card" style="margin-bottom:18px">
     <div class="ct"><span class="cd" style="background:var(--acc4)"></span>Assign Daily Task
@@ -3983,7 +3983,7 @@ function renderDomainSummaryHTML(){
     <label style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t2)">Filter Domain:</label>
     <select id="dt-summary-domain-sel" onchange="renderSummaryForDomain()" style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r8);color:var(--t1);font-family:var(--font);font-size:.85rem;padding:7px 12px;outline:none;min-width:200px">
       <option value="all">All Domains</option>
-      ${domains.map(d=>`<option value="${d.id}">${d.emoji||'📁'} ${escHTML(d.name)}</option>`).join('')}
+      ${domains.map(d=>`<option value="${d.id}">${escHTML(d.name)}</option>`).join('')}
     </select>
     <select id="dt-summary-date-sel" onchange="renderSummaryForDomain()" style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r8);color:var(--t1);font-family:var(--font);font-size:.85rem;padding:7px 12px;outline:none;min-width:140px">
       <option value="today">Today</option>
@@ -4037,7 +4037,7 @@ function buildSummaryContent(domainFilter, dateFilter){
     html += `<div style="background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:16px;margin-bottom:14px;position:relative;overflow:hidden">
       <div style="position:absolute;top:0;left:0;width:${pct}%;height:3px;background:linear-gradient(90deg,var(--acc5),var(--acc2));transition:width .5s ease"></div>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-        <div style="font-weight:800;font-size:.95rem">${dom.emoji||'📁'} ${escHTML(dom.name)}</div>
+        <div style="font-weight:800;font-size:.95rem"><svg class="ui-icon" aria-hidden="true"><use href="#ui-folder"></use></svg> ${escHTML(dom.name)}</div>
         <div class="dt-tl-av" style="width:24px;height:24px;font-size:.6rem;background:${tlC}18;color:${tlC};border:1.5px solid ${tlC}38">${tl?ini(tl.name):'?'}</div>
         <div style="font-size:.74rem;color:var(--t3)">${tl?tl.name:'No TL'}</div>
         <div style="margin-left:auto;font-size:1.1rem;font-weight:900;color:${pct===100?'var(--acc5)':'var(--acc2)'};font-family:var(--mono)">${pct}%</div>
