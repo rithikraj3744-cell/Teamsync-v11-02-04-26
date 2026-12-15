@@ -13,8 +13,12 @@ module.exports=async(req,res)=>{
   try {
 
     const {action,member,platform,secret,code,target,targetPlatform}=req.body||{};
-    if(!['enroll','resume','issue','reset','activity','register-notifications','unregister-notifications','enrollment-status','release-device','survey-publish','survey-none','survey-complete','survey-close-day','survey-publish-close-day','survey-export','survey-timing','survey-save-timing','survey-save-defaults','survey-publish-now'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
+    if(!['enroll','resume','data-session','issue','reset','activity','register-notifications','unregister-notifications','enrollment-status','release-device','survey-publish','survey-none','survey-complete','survey-close-day','survey-publish-close-day','survey-export','survey-timing','survey-save-timing','survey-save-defaults','survey-publish-now'].includes(action)||typeof member!=='string'||typeof secret!=='string')return res.status(400).end();
     const auth=admin.auth();
+    if(action==='data-session'){
+      const session=await require('../lib/data-session').openDataSession(auth,admin.firestore(),{member,platform,secret});
+      return session ? res.json(session) : res.status(403).json({error:'Device enrollment is not active.'});
+    }
     if(!await deviceAccess(auth,{member,platform,secret,code},action==='enroll'))return res.status(403).json({error:'Enrollment is invalid or already used on this platform. Ask your team manager.'});
     if(action.startsWith('survey-')){
       if(['survey-publish','survey-publish-close-day','survey-none','survey-timing','survey-save-timing','survey-save-defaults','survey-publish-now'].includes(action)&&member!=='1785208893127')return res.status(403).json({error:'Team Manager permission required.'});
