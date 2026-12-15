@@ -41,8 +41,14 @@ function dc(dept){return DEPT_COLOR[dept]||'#94a3b8'}
 function ini(n){return (n||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()}
 /* Returns the inner HTML for an avatar circle — a cropped photo if the member has
    uploaded one (m.photoURL), otherwise falls back to initials. */
+function profileImage(value){
+  const src=String(value||'');
+  if(/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src))return src;
+  return /^https:\/\//i.test(src)?safeUrl(src):'';
+}
 function avInner(m){
-  return (m&&m.photoURL) ? `<img src="${m.photoURL}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">` : ini(m&&m.name);
+  const photo=profileImage(m?.photoURL);
+  return photo ? '<img src="'+escapeMarkup(photo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">' : escHTML(ini(m&&m.name));
 }
 /* Applies member color to an avatar circle without disturbing its size/shape —
    never use style.cssText here, it wipes out width/height/overflow set elsewhere. */
@@ -1031,27 +1037,27 @@ function renderProfile(){
       <div class="fg">
         <div class="field"><label>Full Name</label><input value="${escapeMarkup(m.name)}" readonly></div>
         <div class="field"><label>Roll No</label><input value="${escapeMarkup(m.roll)}" readonly></div>
-        <div class="field"><label>Department</label><input value="${m.dept}" readonly></div>
+        <div class="field"><label>Department</label><input value="${escapeMarkup(m.dept)}" readonly></div>
         <div class="field"><label>Year</label><select id="p-year"><option ${m.year==='1st Year'?'selected':''}>1st Year</option><option ${m.year==='2nd Year'?'selected':''}>2nd Year</option><option ${m.year==='3rd Year'?'selected':''}>3rd Year</option><option ${m.year==='4th Year'?'selected':''}>4th Year</option></select></div>
         <div class="field"><label>Role</label><input value="${ROLES[m.role]}" readonly></div>
-        <div class="field"><label>Email</label><input id="p-email" value="${m.email||''}" placeholder="your@email.com"></div>
+        <div class="field"><label>Email</label><input id="p-email" value="${escapeMarkup(m.email)}" placeholder="your@email.com"></div>
       </div>
     </div>
 
     <div class="card"><div class="ct"><span class="cd" style="background:var(--acc4)"></span>Dream Company</div>
       <div class="fg">
-        <div class="field"><label>Dream Company</label><input id="p-dream" value="${m.dream||''}" placeholder="Google, Microsoft, ISRO…"></div>
-        <div class="field"><label>Target Role</label><input id="p-trole" value="${m.targetRole||''}" placeholder="Software Engineer…"></div>
-        <div class="field full"><label>Why this company?</label><textarea id="p-dwhy">${m.dreamWhy||''}</textarea></div>
+        <div class="field"><label>Dream Company</label><input id="p-dream" value="${escapeMarkup(m.dream)}" placeholder="Google, Microsoft, ISRO…"></div>
+        <div class="field"><label>Target Role</label><input id="p-trole" value="${escapeMarkup(m.targetRole)}" placeholder="Software Engineer…"></div>
+        <div class="field full"><label>Why this company?</label><textarea id="p-dwhy">${escapeMarkup(m.dreamWhy)}</textarea></div>
       </div>
     </div>
 
     <div class="card"><div class="ct"><span class="cd" style="background:var(--acc6)"></span><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> Social &amp; Profile Links <span style="font-size:.72rem;color:var(--t3);font-weight:400;margin-left:4px">(visible to all members)</span></div>
       <div class="fg">
-        <div class="field"><label>🔵 LinkedIn URL</label><input id="p-linkedin" type="url" value="${m.linkedin||''}" placeholder="https://linkedin.com/in/yourname"></div>
-        <div class="field"><label>⚫ GitHub URL</label><input id="p-github" type="url" value="${m.github||''}" placeholder="https://github.com/yourname"></div>
-        <div class="field"><label>🌐 Portfolio URL</label><input id="p-portfolio" type="url" value="${m.portfolio||''}" placeholder="https://yourportfolio.com"></div>
-        <div class="field full"><label>LeetCode Profile URL</label><input id="p-leetcode-url" type="url" value="${m.leetcodeUrl||''}" placeholder="https://leetcode.com/yourname"></div>
+        <div class="field"><label>🔵 LinkedIn URL</label><input id="p-linkedin" type="url" value="${escapeMarkup(m.linkedin)}" placeholder="https://linkedin.com/in/yourname"></div>
+        <div class="field"><label>⚫ GitHub URL</label><input id="p-github" type="url" value="${escapeMarkup(m.github)}" placeholder="https://github.com/yourname"></div>
+        <div class="field"><label>🌐 Portfolio URL</label><input id="p-portfolio" type="url" value="${escapeMarkup(m.portfolio)}" placeholder="https://yourportfolio.com"></div>
+        <div class="field full"><label>LeetCode Profile URL</label><input id="p-leetcode-url" type="url" value="${escapeMarkup(m.leetcodeUrl)}" placeholder="https://leetcode.com/yourname"></div>
       </div>
     </div>
 
@@ -1138,7 +1144,7 @@ function renderPTagWrap(){
   pSkills.forEach((t,i)=>{
     const chip=document.createElement('span');
     chip.className='tc';
-    chip.innerHTML=`${t}<button onclick="rmPSkill(${i})">×</button>`;
+    chip.innerHTML=`${escHTML(t)}<button onclick="rmPSkill(${i})">×</button>`;
     wrap.appendChild(chip);
   });
   wrap.appendChild(inp);
@@ -1165,7 +1171,7 @@ function addPCourse(preset){
   d.style.cssText='display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px';
   d.id='pcr-'+id;
   d.innerHTML=`
-    <div class="field"><label>Course Name</label><input type="text" id="pcn-${id}" value="${preset?preset.name:''}" placeholder="Python Bootcamp"></div>
+    <div class="field"><label>Course Name</label><input type="text" id="pcn-${id}" value="${escapeMarkup(preset?.name)}" placeholder="Python Bootcamp"></div>
     <div class="field"><label>Status</label><select id="pcs-${id}">
       <option value="completed"${preset&&preset.status==='completed'?' selected':''}>✓ Completed</option>
       <option value="ongoing"${preset&&preset.status==='ongoing'?' selected':''}>⟳ Ongoing</option>
@@ -1184,7 +1190,7 @@ function addProjectEntry(preset){
   d.style.cssText='display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end';
   d.id='ppr-'+id;
   d.innerHTML=`
-    <div class="field" style="margin:0"><input type="text" id="ppn-${id}" value="${preset?escHTML(preset):''}" placeholder="e.g. AI Chatbot — Python, Flask"></div>
+    <div class="field" style="margin:0"><input type="text" id="ppn-${id}" value="${escapeMarkup(preset)}" placeholder="e.g. AI Chatbot — Python, Flask"></div>
     <button class="btn btn-d btn-xs" style="margin-bottom:0" onclick="rmProjectEntry(${id})">✕</button>`;
   cont.appendChild(d);
 }
@@ -1943,15 +1949,15 @@ function openMemberDetail(id){
   const viewingOther=!isMe; // true whenever someone is looking at another member's dashboard
 
   const skillsHTML=(m.skills||[]).length
-    ?`<div style="display:flex;flex-wrap:wrap;gap:5px">${(m.skills||[]).map(s=>`<span class="tc">${s}</span>`).join('')}</div>`
+    ?`<div style="display:flex;flex-wrap:wrap;gap:5px">${(m.skills||[]).map(s=>`<span class="tc">${escHTML(s)}</span>`).join('')}</div>`
     :'<span style="color:var(--t3);font-size:.83rem">None added</span>';
 
   const coursesHTML=(m.courses||[]).map(c2=>
-    `<div class="ci"><span class="cn">${c2.name}</span><span class="cst ${c2.status==='completed'?'st-done':'st-wip'}">${c2.status==='completed'?'✓ Done':'⟳ Ongoing'}</span></div>`
+    `<div class="ci"><span class="cn">${escHTML(c2.name)}</span><span class="cst ${c2.status==='completed'?'st-done':'st-wip'}">${c2.status==='completed'?'✓ Done':'⟳ Ongoing'}</span></div>`
   ).join('')||'<p style="color:var(--t3);font-size:.83rem">None added</p>';
 
   const projectsHTML=(m.projectList||[]).length
-    ?`<ul style="padding-left:16px;margin:0">${(m.projectList||[]).map(p=>`<li style="font-size:.86rem;color:var(--t2);margin-bottom:4px">${p}</li>`).join('')}</ul>`
+    ?`<ul style="padding-left:16px;margin:0">${(m.projectList||[]).map(p=>`<li style="font-size:.86rem;color:var(--t2);margin-bottom:4px">${escHTML(p)}</li>`).join('')}</ul>`
     :'<p style="color:var(--t3);font-size:.83rem">No projects added</p>';
 
   // ── LeetCode summary ──
@@ -1959,7 +1965,7 @@ function openMemberDetail(id){
   const lcTotal=lcEntry?(lcEntry.easy||0)+(lcEntry.medium||0)+(lcEntry.hard||0):0;
   const lcLastSync=lcEntry&&lcEntry.lastSynced?new Date(lcEntry.lastSynced).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   const lcHTML=lcEntry
-    ?`<p style="font-size:.86rem;color:var(--t2)"><strong style="color:var(--t1)">${lcTotal}</strong> solved — <span class="lc-easy">${lcEntry.easy||0} Easy</span> · <span class="lc-medium">${lcEntry.medium||0} Medium</span> · <span class="lc-hard">${lcEntry.hard||0} Hard</span></p>
+    ?`<p style="font-size:.86rem;color:var(--t2)"><strong style="color:var(--t1)">${Number(lcTotal)||0}</strong> solved — <span class="lc-easy">${Number(lcEntry.easy)||0} Easy</span> · <span class="lc-medium">${Number(lcEntry.medium)||0} Medium</span> · <span class="lc-hard">${Number(lcEntry.hard)||0} Hard</span></p>
       ${lcEntry.handle?`<p style="font-size:.75rem;color:var(--t3);margin-top:4px">🤖 <a href="https://leetcode.com/u/${escHTML(lcEntry.handle)}/" target="_blank" rel="noopener" style="color:var(--acc)">@${escHTML(lcEntry.handle)}</a>${lcEntry.streak?` · 🔥 ${lcEntry.streak}-day streak`:''}${lcEntry.rating?` · ⚡ Rating ${lcEntry.rating}`:''}${lcLastSync?` · Synced ${lcLastSync}`:''}</p>`:''}`
     :'<p style="color:var(--t3);font-size:.83rem">No LeetCode handle set yet</p>';
 
@@ -1972,8 +1978,8 @@ function openMemberDetail(id){
   const reportsHTML = !memberReports.length
     ? '<p style="color:var(--t3);font-size:.83rem">No reports submitted</p>'
     : memberReports.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--b1)">
-        <div style="min-width:0"><div style="font-size:.85rem;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHTML(r.title||'Weekly Report')}</div><div style="font-size:.7rem;color:var(--t3)">${r.time}</div></div>
-        <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${r.id})" style="flex-shrink:0">⬇</button>
+        <div style="min-width:0"><div style="font-size:.85rem;font-weight:600;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHTML(r.title||'Weekly Report')}</div><div style="font-size:.7rem;color:var(--t3)">${escHTML(r.time)}</div></div>
+        <button class="btn btn-acc2 btn-xs" onclick="event.stopPropagation();downloadReport(${markupId(r.id)})" style="flex-shrink:0">⬇</button>
       </div>`).join('');
 
   // ── Roadmap — stays private to the assigned member + Strategist, same as the Roadmap tab ──
@@ -1989,20 +1995,20 @@ function openMemberDetail(id){
       <div>
         <h3 style="margin-bottom:7px">${escapeMarkup(m.name)}${isMe?' <span style="font-size:.72rem;color:var(--acc)">(you)</span>':''}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <span class="badge b-${m.role==='team_leader'?'member':m.role}">${m.role==='team_leader'?'Member':ROLES[m.role]}</span>
-          <span class="dt" style="background:${c}15;color:${c};border:1px solid ${c}28">${m.dept}</span>
+          <span class="badge b-${m.role==='team_leader'?'member':Object.hasOwn(ROLES,m.role)?m.role:'member'}">${m.role==='team_leader'?'Member':ROLES[m.role]}</span>
+          <span class="dt" style="background:${c}15;color:${c};border:1px solid ${c}28">${escHTML(m.dept)}</span>
         </div>
       </div>
     </div>
     ${viewingOther?`<div class="info-pill ip-info" style="margin-bottom:16px">👁 Viewing ${escapeMarkup(m.name)}'s personal dashboard — view only</div>`:''}
-    <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-list"></use></svg> Info</h4><p>${escapeMarkup(m.roll)} · ${escapeMarkup(m.year)}${m.email?' · '+m.email:''} · Joined: ${escapeMarkup(m.addedOn)}</p></div>
+    <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-list"></use></svg> Info</h4><p>${escapeMarkup(m.roll)} · ${escapeMarkup(m.year)}${m.email?' · '+escHTML(m.email):''} · Joined: ${escapeMarkup(m.addedOn)}</p></div>
     ${(m.linkedin||m.github||m.portfolio||m.leetcodeUrl)?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> Links</h4><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
       ${m.linkedin?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.linkedin)}" style="background:rgba(10,102,194,.13);border:1px solid rgba(10,102,194,.3);color:#5b9bd5">🔵 LinkedIn</button>`:''}
       ${m.github?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.github)}" style="background:rgba(36,41,46,.08);border:1px solid rgba(36,41,46,.28);color:#24292e">⚫ GitHub</button>`:''}
       ${m.portfolio?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.portfolio)}" style="background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.25);color:#6ee7b7">🌐 Portfolio</button>`:''}
       ${m.leetcodeUrl?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.leetcodeUrl)}" style="background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);color:var(--acc)">LeetCode</button>`:''}
     </div></div>`:''}
-    <div class="ds"><h4>🌟 Dream Company</h4><p><strong>${m.dream||'—'}</strong>${m.targetRole?' → '+m.targetRole:''}</p>${m.dreamWhy?`<p style="margin-top:4px;color:var(--t3)">${m.dreamWhy}</p>`:''}</div>
+    <div class="ds"><h4>🌟 Dream Company</h4><p><strong>${escHTML(m.dream||'—')}</strong>${m.targetRole?' → '+escHTML(m.targetRole):''}</p>${m.dreamWhy?`<p style="margin-top:4px;color:var(--t3)">${escHTML(m.dreamWhy)}</p>`:''}</div>
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-laptop"></use></svg> Projects</h4>${projectsHTML}</div>
     <div class="ds"><h4>🛠 Skills</h4>${skillsHTML}</div>
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-book-open"></use></svg> Courses</h4>${coursesHTML}</div>
@@ -2011,7 +2017,7 @@ function openMemberDetail(id){
     <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-circle-check"></use></svg> Daily Task History</h4>${taskHistoryHTML}</div>
     ${showReports?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-file-text"></use></svg> Weekly Reports (${memberReports.length})</h4>${reportsHTML}</div>`:''}
     ${showRoadmap?`<div class="ds"><h4>🗺 Roadmap</h4>${roadmapHTML}</div>`:''}
-    ${isCap&&!isMe?`<div style="margin-top:20px"><button class="btn btn-d btn-sm" onclick="captainRemove(${m.id})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Remove from Team</button></div>`:''}
+    ${isCap&&!isMe?`<div style="margin-top:20px"><button class="btn btn-d btn-sm" onclick="captainRemove(${markupId(m.id)})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Remove from Team</button></div>`:''}
   `;
   document.getElementById('modal-member').classList.add('open');
 }
