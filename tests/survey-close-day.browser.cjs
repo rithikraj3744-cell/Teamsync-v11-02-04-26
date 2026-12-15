@@ -13,6 +13,7 @@ const assert=require('node:assert/strict');
     await page.evaluate(()=>{
       surveyReady=true;
       surveyCurrent={state:'active',url:'https://example.test',title:'Demo survey',deadline:Date.now()+3600000,roster};
+      surveyCloseDay={state:'active',roster};
       window.calls=[];
       window.accessRequest=async(action,device,input)=>{
         calls.push({action,device,input});
@@ -30,11 +31,15 @@ const assert=require('node:assert/strict');
     await page.getByRole('button',{name:'I completed Close Day in PS'}).click();
     await page.getByRole('button',{name:'Undo Close Day confirmation'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'I have completed the survey'}).count(),1);
+    await page.getByText('View Close Day member status').click();
     assert.equal(await page.getByRole('columnheader',{name:'PS Close Day'}).count(),1);
     await page.evaluate(()=>exportSurveyCSV());
     assert.deepEqual(await page.evaluate(()=>calls.map(x=>x.action)),['survey-close-day']);
     await page.evaluate(()=>{CU=roster[0];renderSurveys();});
     assert.equal(await page.getByRole('button',{name:'Mark as no survey'}).count(),1);
+    await page.evaluate(()=>{window.oldCloseDay=surveyCloseDay;surveyCloseDay=null;renderSurveys();});
+    assert.equal(await page.getByRole('button',{name:'Publish Close Day'}).count(),1);
+    await page.evaluate(()=>{surveyCloseDay=oldCloseDay;});
     await page.evaluate(()=>{
       CU=roster[3];native=true;
       window.Capacitor={Plugins:{Downloader:{saveFile:async args=>{window.saved=args;}}}};

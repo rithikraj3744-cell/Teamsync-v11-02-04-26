@@ -399,7 +399,7 @@ function buildLoginGrid(){
     const displayRole=m.role==='team_leader'?'Member':ROLES[m.role];
     return `<button type="button" class="member-login-btn" id="mlb-${m.id}" onclick="selectLoginMember(${m.id})">
       <div class="mlb-av" style="background:${c}1a;color:${c};border:1.5px solid ${c}40">${avInner(m)}</div>
-      <div><div class="mlb-name">${m.name}</div><div class="mlb-role">${displayRole}</div></div>
+      <div><div class="mlb-name">${escapeMarkup(m.name)}</div><div class="mlb-role">${displayRole}</div></div>
     </button>`;
   }).join('');
   document.getElementById('login-code').value='';
@@ -761,8 +761,8 @@ function personalDashboardHTML(memberId){
     <div class="pd-profile-top">
       <div class="pd-profile-av" style="background:${c}18;color:${c};border:2px solid ${c}40">${avInner(m)}</div>
       <div style="min-width:0">
-        <div class="pd-profile-name">${m.name}</div>
-        <div class="pd-profile-sub">${m.roll} · ${ds(m.dept)}</div>
+        <div class="pd-profile-name">${escapeMarkup(m.name)}</div>
+        <div class="pd-profile-sub">${escapeMarkup(m.roll)} · ${ds(m.dept)}</div>
       </div>
     </div>
     <div class="pd-profile-rows">
@@ -954,7 +954,7 @@ function personalDashboardHTML(memberId){
         <div class="pd-notif-txt">${escHTML(msg.text)}</div>
         ${msg.pinned?'<span class="pin-tag"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg></span>':''}
       </div>
-      <div class="pd-notif-meta"><strong style="color:var(--t2)">${msg.uname}</strong><span>${msg.time}</span></div>
+      <div class="pd-notif-meta"><strong style="color:var(--t2)">${escapeMarkup(msg.uname)}</strong><span>${escapeMarkup(msg.time)}</span></div>
     </div>`).join('') : `<div class="pd-empty">No announcements yet.</div>`}
   </div>`;
 
@@ -983,8 +983,8 @@ function mrHTML(m,showDelete){
   return `<div class="mr" onclick="openMemberDetail(${m.id})">
     <div class="av" style="background:${c}18;color:${c};border:1.5px solid ${c}38">${avInner(m)}</div>
     <div class="mi">
-      <div class="mn">${m.name}${isMe?' <span style="font-size:.68rem;color:var(--acc);font-weight:600;margin-left:4px">(you)</span>':''}</div>
-      <div class="ms">${m.roll} · ${m.year}</div>
+      <div class="mn">${escapeMarkup(m.name)}${isMe?' <span style="font-size:.68rem;color:var(--acc);font-weight:600;margin-left:4px">(you)</span>':''}</div>
+      <div class="ms">${escapeMarkup(m.roll)} · ${escapeMarkup(m.year)}</div>
     </div>
     <div class="mm">
       <span class="dt" style="background:${c}15;color:${c};border:1px solid ${c}28">${ds2}</span>
@@ -1029,8 +1029,8 @@ function renderProfile(){
 
     <div class="card"><div class="ct"><span class="cd" style="background:var(--acc2)"></span>My Info</div>
       <div class="fg">
-        <div class="field"><label>Full Name</label><input value="${m.name}" readonly></div>
-        <div class="field"><label>Roll No</label><input value="${m.roll}" readonly></div>
+        <div class="field"><label>Full Name</label><input value="${escapeMarkup(m.name)}" readonly></div>
+        <div class="field"><label>Roll No</label><input value="${escapeMarkup(m.roll)}" readonly></div>
         <div class="field"><label>Department</label><input value="${m.dept}" readonly></div>
         <div class="field"><label>Year</label><select id="p-year"><option ${m.year==='1st Year'?'selected':''}>1st Year</option><option ${m.year==='2nd Year'?'selected':''}>2nd Year</option><option ${m.year==='3rd Year'?'selected':''}>3rd Year</option><option ${m.year==='4th Year'?'selected':''}>4th Year</option></select></div>
         <div class="field"><label>Role</label><input value="${ROLES[m.role]}" readonly></div>
@@ -1280,8 +1280,8 @@ function renderAnnounce(){
   if(!CU)return;
   const c=dc(CU.dept);
   document.getElementById('compose-as').innerHTML=
-    `<div class="av" style="width:26px;height:26px;font-size:.7rem;background:${c}18;color:${c};border:1.5px solid ${c}38">${ini(CU.name)}</div>
-     As <strong style="color:var(--t1);margin-left:3px">${CU.name}</strong>`;
+    `<div class="av" style="width:26px;height:26px;font-size:.7rem;background:${c}18;color:${c};border:1.5px solid ${c}38">${escapeMarkup(ini(CU.name))}</div>
+     As <strong style="color:var(--t1);margin-left:3px">${escapeMarkup(CU.name)}</strong>`;
 
   const pinned=messages.filter(m=>m.pinned);
   // newest first — sort descending by id (timestamp-based)
@@ -1302,27 +1302,27 @@ function msgHTML(msg){
   const repliedMsg = msg.replyTo ? messages.find(x=>sid(x.id)===sid(msg.replyTo)) : null;
   const replyQuote = msg.replyTo
     ? (repliedMsg
-        ? `<div class="reply-quote" onclick="scrollToMsg(${repliedMsg.id})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> <strong>${repliedMsg.uname}</strong>: ${escHTML((repliedMsg.text||'').slice(0,90))}${(repliedMsg.text||'').length>90?'…':''}</div>`
+        ? `<div class="reply-quote" onclick="scrollToMsg(${markupId(repliedMsg.id)})"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> <strong>${escapeMarkup(repliedMsg.uname)}</strong>: ${escHTML((repliedMsg.text||'').slice(0,90))}${(repliedMsg.text||'').length>90?'…':''}</div>`
         : `<div class="reply-quote reply-quote-gone"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Replying to a deleted message</div>`)
     : '';
-  return `<div class="msgcard" id="mc-${msg.id}">
+  return `<div class="msgcard" id="mc-${markupId(msg.id)}">
     <div class="mh">
-      <div class="mav" style="background:${c}18;color:${c};border:1.5px solid ${c}38">${ini(sender.name)}</div>
+      <div class="mav" style="background:${c}18;color:${c};border:1.5px solid ${c}38">${escapeMarkup(ini(sender.name))}</div>
       <div class="mm2">
-        <div class="msender">${sender.name}${sender.role!=='team_leader'?`<span class="badge b-${sender.role}" style="margin-left:6px">${ROLES[sender.role]}</span>`:''}${msg.pinned?'<span class="pin-tag"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg> Pinned</span>':''}</div>
-        <div class="mtime">${msg.time}</div>
+        <div class="msender">${escapeMarkup(sender.name)}${sender.role!=='team_leader'?`<span class="badge b-${escapeMarkup(sender.role)}" style="margin-left:6px">${ROLES[sender.role]}</span>`:''}${msg.pinned?'<span class="pin-tag"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg> Pinned</span>':''}</div>
+        <div class="mtime">${escapeMarkup(msg.time)}</div>
       </div>
 
     </div>
     ${replyQuote}
-    <div class="mbody" id="mbody-${msg.id}">${renderMsgBody(msg.text)}${msg.editedAt?`<span style="font-size:.65rem;color:var(--t4);margin-left:8px;font-family:var(--mono)">(edited ${msg.editedAt})</span>`:''}</div>
+    <div class="mbody" id="mbody-${markupId(msg.id)}">${renderMsgBody(msg.text)}${msg.editedAt?`<span style="font-size:.65rem;color:var(--t4);margin-left:8px;font-family:var(--mono)">(edited ${escapeMarkup(msg.editedAt)})</span>`:''}</div>
       <div class="mactions">
-        <button class="icon-btn" onclick="startReply(${msg.id})" title="Reply"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Reply</button>
-        ${isCap?`<button class="icon-btn" onclick="togglePin(${msg.id})" title="${msg.pinned?'Unpin':'Pin'}"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg> ${msg.pinned?'Unpin':'Pin'}</button>`:''}
-        ${isMine?`<button class="icon-btn" onclick="editMsg(${msg.id})" title="Edit"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pencil"></use></svg> Edit</button>`:''}
-        ${canDel?`<button class="icon-btn" onclick="delMsg(${msg.id})" title="Delete" aria-label="Delete message"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg></button>`:''}
+        <button class="icon-btn" onclick="startReply(${markupId(msg.id)})" title="Reply"><svg class="ui-icon" aria-hidden="true"><use href="#ui-reply"></use></svg> Reply</button>
+        ${isCap?`<button class="icon-btn" onclick="togglePin(${markupId(msg.id)})" title="${msg.pinned?'Unpin':'Pin'}"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg> ${msg.pinned?'Unpin':'Pin'}</button>`:''}
+        ${isMine?`<button class="icon-btn" onclick="editMsg(${markupId(msg.id)})" title="Edit"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pencil"></use></svg> Edit</button>`:''}
+        ${canDel?`<button class="icon-btn" onclick="delMsg(${markupId(msg.id)})" title="Delete" aria-label="Delete message"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg></button>`:''}
       </div>
-    <div id="medit-panel-${msg.id}"></div>
+    <div id="medit-panel-${markupId(msg.id)}"></div>
   </div>`;
 }
 
@@ -1404,7 +1404,7 @@ function handleMentionInput(){
   dd.innerHTML=matches.map(m=>{
     const c=dc(m.dept);
     return `<div class="mention-item" onmousedown="event.preventDefault();insertMention(${m.id})">
-      <span class="mention-item-av" style="background:${c}18;color:${c}">${ini(m.name)}</span>${escHTML(m.name)}
+      <span class="mention-item-av" style="background:${c}18;color:${c}">${escapeMarkup(ini(m.name))}</span>${escHTML(m.name)}
     </div>`;
   }).join('');
 }
@@ -1818,7 +1818,7 @@ function renderRoadmap(){
         <div class="field"><label>Assign To *</label>
           <select id="rm-target">
             <option value="">— Select Member —</option>
-            ${members.map(m=>`<option value="${m.id}">${m.name} (${ROLES[m.role]})</option>`).join('')}
+            ${members.map(m=>`<option value="${m.id}">${escapeMarkup(m.name)} (${ROLES[m.role]})</option>`).join('')}
           </select>
         </div>
         <div class="field"><label>Roadmap Title *</label><input id="rm-title" placeholder="6-Month Placement Roadmap"></div>
@@ -1987,15 +1987,15 @@ function openMemberDetail(id){
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
       <div class="av" style="width:50px;height:50px;font-size:1.1rem;background:${c}18;color:${c};border:2px solid ${c}40">${avInner(m)}</div>
       <div>
-        <h3 style="margin-bottom:7px">${m.name}${isMe?' <span style="font-size:.72rem;color:var(--acc)">(you)</span>':''}</h3>
+        <h3 style="margin-bottom:7px">${escapeMarkup(m.name)}${isMe?' <span style="font-size:.72rem;color:var(--acc)">(you)</span>':''}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <span class="badge b-${m.role==='team_leader'?'member':m.role}">${m.role==='team_leader'?'Member':ROLES[m.role]}</span>
           <span class="dt" style="background:${c}15;color:${c};border:1px solid ${c}28">${m.dept}</span>
         </div>
       </div>
     </div>
-    ${viewingOther?`<div class="info-pill ip-info" style="margin-bottom:16px">👁 Viewing ${m.name}'s personal dashboard — view only</div>`:''}
-    <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-list"></use></svg> Info</h4><p>${m.roll} · ${m.year}${m.email?' · '+m.email:''} · Joined: ${m.addedOn}</p></div>
+    ${viewingOther?`<div class="info-pill ip-info" style="margin-bottom:16px">👁 Viewing ${escapeMarkup(m.name)}'s personal dashboard — view only</div>`:''}
+    <div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-clipboard-list"></use></svg> Info</h4><p>${escapeMarkup(m.roll)} · ${escapeMarkup(m.year)}${m.email?' · '+m.email:''} · Joined: ${escapeMarkup(m.addedOn)}</p></div>
     ${(m.linkedin||m.github||m.portfolio||m.leetcodeUrl)?`<div class="ds"><h4><svg class="ui-icon" aria-hidden="true"><use href="#ui-link"></use></svg> Links</h4><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
       ${m.linkedin?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.linkedin)}" style="background:rgba(10,102,194,.13);border:1px solid rgba(10,102,194,.3);color:#5b9bd5">🔵 LinkedIn</button>`:''}
       ${m.github?`<button class="prof-link-btn" data-url="${encodeURIComponent(m.github)}" style="background:rgba(36,41,46,.08);border:1px solid rgba(36,41,46,.28);color:#24292e">⚫ GitHub</button>`:''}
@@ -2464,9 +2464,9 @@ function lcCardHTML(m, rank, canEditAll){
 
   return `<div class="lc-card">
     <div class="lc-header">
-      <div class="lc-av" style="background:${c}18;color:${c};border:1.5px solid ${c}40">${ini(m.name)}</div>
+      <div class="lc-av" style="background:${c}18;color:${c};border:1.5px solid ${c}40">${escapeMarkup(ini(m.name))}</div>
       <div style="flex:1;min-width:0">
-        <div class="lc-name">${m.name}${isMe?' <span style="font-size:.65rem;color:var(--acc)">(you)</span>':''}</div>
+        <div class="lc-name">${escapeMarkup(m.name)}${isMe?' <span style="font-size:.65rem;color:var(--acc)">(you)</span>':''}</div>
         <div class="lc-handle">${entry&&entry.handle ? `<a href="https://leetcode.com/u/${escHTML(entry.handle)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dashed var(--t4)">@${escHTML(entry.handle)}</a>` : '<span style="color:var(--t4)">No handle set</span>'}</div>
       </div>
       <div>${rankIcon}</div>
@@ -3523,7 +3523,7 @@ async function renderTasks(){
           <div style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap">
             <select id="dt-hist-member" onchange="renderTaskHistory()" style="background:var(--s2);border:1px solid var(--b2);border-radius:6px;color:var(--t1);font-family:var(--font);font-size:.78rem;padding:4px 8px;outline:none;max-width:160px">
               <option value="">— Pick Member —</option>
-              ${histMembers.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}
+              ${histMembers.map(m=>`<option value="${m.id}">${escapeMarkup(m.name)}</option>`).join('')}
             </select>
             <button class="btn btn-d btn-xs" onclick="clearMemberHistory()" title="Delete all task history for selected member"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Clear History</button>
           </div>
@@ -3537,8 +3537,8 @@ async function renderTasks(){
           <span style="margin-left:6px;font-size:.68rem;color:var(--acc3);font-weight:600"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Full audit — removal reasons visible</span>
           ${histMembers.length?`<div style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap">
             <select id="dt-hist-member" onchange="renderTaskHistory()" style="background:var(--s2);border:1px solid var(--b2);border-radius:6px;color:var(--t1);font-family:var(--font);font-size:.78rem;padding:4px 8px;outline:none;max-width:160px">
-              <option value="${CU.id}" selected>${CU.name} (me)</option>
-              ${histMembers.filter(m=>sid(m.id)!==sid(CU.id)).map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}
+              <option value="${CU.id}" selected>${escapeMarkup(CU.name)} (me)</option>
+              ${histMembers.filter(m=>sid(m.id)!==sid(CU.id)).map(m=>`<option value="${m.id}">${escapeMarkup(m.name)}</option>`).join('')}
             </select>
             <button class="btn btn-d btn-xs" onclick="clearMemberHistory()" title="Delete history for selected member"><svg class="ui-icon" aria-hidden="true"><use href="#ui-trash-2"></use></svg> Clear</button>
           </div>`:''}
@@ -3622,7 +3622,7 @@ function buildDomainSetupCard(){
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
           ${domMembers.map(m=>{const c=dc(m.dept);return `<span class="dt-domain-pill" style="border-color:${c}30;color:${c}">
-            <span style="width:18px;height:18px;border-radius:50%;background:${c}18;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700">${ini(m.name)}</span>
+            <span style="width:18px;height:18px;border-radius:50%;background:${c}18;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700">${escapeMarkup(ini(m.name))}</span>
             ${m.name}
             <button onclick="removeMemberFromDomain('${dom.id}','${m.id}')">×</button>
           </span>`}).join('')}
@@ -3630,7 +3630,7 @@ function buildDomainSetupCard(){
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="dom-add-mem-${dom.id}" style="background:var(--s2);border:1px solid var(--b2);border-radius:6px;color:var(--t1);font-family:var(--font);font-size:.8rem;padding:5px 8px;outline:none;flex:1;min-width:120px">
             <option value="">+ Add member</option>
-            ${members.filter(m=>!(dom.memberIds||[]).some(mid=>sid(mid)===sid(m.id))&&sid(m.id)!==sid(dom.tlId)).map(m=>`<option value="${m.id}">${m.name} (${ROLES[m.role]})</option>`).join('')}
+            ${members.filter(m=>!(dom.memberIds||[]).some(mid=>sid(mid)===sid(m.id))&&sid(m.id)!==sid(dom.tlId)).map(m=>`<option value="${m.id}">${escapeMarkup(m.name)} (${ROLES[m.role]})</option>`).join('')}
           </select>
           <button class="btn btn-s btn-xs" onclick="addMemberToDomain('${dom.id}')">Add</button>
         </div>
@@ -3647,7 +3647,7 @@ function buildDomainSetupCard(){
       <div class="field"><label>Team Leader *</label>
         <select id="dom-tl">
           <option value="">— Select Team Leader —</option>
-          ${nonLeaders.map(m=>`<option value="${m.id}">${m.name} (${ROLES[m.role]})</option>`).join('')}
+          ${nonLeaders.map(m=>`<option value="${m.id}">${escapeMarkup(m.name)} (${ROLES[m.role]})</option>`).join('')}
         </select>
       </div>
     </div>
@@ -3686,7 +3686,7 @@ function buildAssignCard(isCap,myDom){
   if(autoSelectDomain){
     const domMs = (assignableDomains[0].memberIds||[]).map(mid=>members.find(m=>sid(m.id)===sid(mid))).filter(Boolean);
     initialMemberOptions = `<option value="">— Select Member —</option>`
-      + domMs.map(m=>`<option value="${m.id}">${m.name} (${ROLES[m.role]})</option>`).join('')
+      + domMs.map(m=>`<option value="${m.id}">${escapeMarkup(m.name)} (${ROLES[m.role]})</option>`).join('')
       + (domMs.length ? `<option value="all_domain"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg> All in Domain</option>` : '');
   } else {
     // Captain or multi-domain TL: add a blank first option so no domain is silently pre-selected
@@ -3737,7 +3737,7 @@ function refreshAssignMembers(){
   let ms = [...domMs];
 
   sel.innerHTML = `<option value="">— Select Member —</option>`
-    + ms.map(m => `<option value="${m.id}">${m.name} (${ROLES[m.role]})</option>`).join('')
+    + ms.map(m => `<option value="${m.id}">${escapeMarkup(m.name)} (${ROLES[m.role]})</option>`).join('')
     + (ms.length ? `<option value="all_domain"><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"></use></svg> All in Domain</option>` : '');
 }
 
@@ -4567,7 +4567,7 @@ async function resetAllTaskData(){
    HELPERS
 ════════════════════════════════════════════════════════════ */
 function v(id){const el=document.getElementById(id);return el?el.value.trim():''}
-function safeUrl(url){url=(url||'').trim();return(url&&!/^https?:\/\//i.test(url))?'https://'+url:url;}
+function safeUrl(value){const raw=String(value||'').trim();if(!raw)return '';try{const u=new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw)?raw:'https://'+raw);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 // Delegated handler for profile link buttons — reads data-url to avoid inline interpolation bugs
 document.addEventListener('click',function(e){
   const btn=e.target.closest('.prof-link-btn');
@@ -4578,7 +4578,9 @@ document.addEventListener('click',function(e){
 });
 function today(){return new Date().toLocaleDateString('en-IN')}
 function nowStr(){return new Date().toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
-function escHTML(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function escHTML(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function escapeMarkup(s){return escHTML(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function markupId(value){const id=String(value??'');return /^\d+(?:\.\d+)?$/.test(id)?id:'0';}
 function emptyState(icon,msg){return `<div class="empty-state"><span class="ei"><svg class="ui-icon" aria-hidden="true"><use href="#ui-inbox"></use></svg></span><p>${msg}</p></div>`}
 
 function closeMov(id){document.getElementById(id).classList.remove('open')}

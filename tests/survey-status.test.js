@@ -24,10 +24,15 @@ test('Only the Team Manager can publish and mark no survey',async()=>{
 test('Close Day stays independent of survey completion; CSV is leader-only',async()=>{
  const {rows,action}=fixture();
  await action('1','survey-publish',{title:'Test',url:'https://example.test',deadline:now+3600000});
+ assert.equal((await action('3','survey-close-day',{completed:true})).status,403);
+ assert.equal((await action('2','survey-publish-close-day')).status,403);
+ assert.deepEqual(await action('1','survey-publish-close-day'),{saved:true});
+ assert.equal(rows.get('dailySurveys/'+date+'_close_day').deadline,Date.parse(date+'T17:30:00+05:30'));
  assert.deepEqual(await action('3','survey-close-day',{completed:true,memberId:'2'}),{saved:true});
  assert.equal(rows.get('surveyCompletions/'+date+'_3_close_day').closeDayCompleted,true);
  assert.equal(rows.has('surveyCompletions/'+date+'_2_close_day'),false);
  assert.equal(rows.has('surveyCompletions/'+date+'_3'),false);
+ assert.match((await action('1','survey-export')).csv,/"Confirmed","[^"]+:/);
  await action('3','survey-complete',{completed:true});
  await action('3','survey-complete',{completed:false});
  assert.equal(rows.get('surveyCompletions/'+date+'_3_close_day').closeDayCompleted,true);
