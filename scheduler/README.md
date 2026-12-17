@@ -1,0 +1,6 @@
+# TeamSync timed check-ins
+This worker triggers both Close Day and Daily Survey through the existing authenticated handler. The Publish flow, deadlines, and per-device notification deduplication are unchanged.
+1. Configure a dedicated random 32-byte lowercase hex secret named TEAMSYNC_CHECKIN_SCHEDULER_SECRET in the TeamSync production backend and the Workers secret store; never commit or paste it into chat. Do not reuse CRON_SECRET.
+2. Deploy the scoped TeamSync API patch. Verify the authenticated mode=close-day&probe=1 route returns verified:true and sent:0 without any database reads or sends; verify an unauthenticated probe returns 401.
+3. Deploy the worker to the authorized Cloudflare account with its five-minute cron, no HTTP route. Verify triggered invocations and aggregate counts. Keep GitHub as backup while checking the first live window. The existing Firestore deduplication prevents a device from receiving the same slot twice.
+4. A green tick is not physical delivery proof. Zero eligible can be a healthy no-op. Check failed separately; the existing delivery ledger may suppress another attempt within the slot. Roll back by disabling the worker trigger and removing only the dedicated backend secret.
