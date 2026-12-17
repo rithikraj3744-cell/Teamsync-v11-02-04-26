@@ -23,6 +23,7 @@ test('scheduler worker authenticates, validates counts, and surfaces failures',a
  const secret='c'.repeat(64), counts={published:0,sent:1,failed:0,missing:0,duplicate:0,eligible:1};
  const response=async(url,options)=>{
   assert.equal(new URL(url).searchParams.get('mode'),'close-day');
+  assert.equal(options.redirect,'manual');
   assert.equal(options.headers.Authorization,'Bearer '+secret);
   return new Response(JSON.stringify(counts));
  };
@@ -31,4 +32,5 @@ test('scheduler worker authenticates, validates counts, and surfaces failures',a
  await assert.rejects(runCheckins(secret,response),/failed delivery/);
  await assert.rejects(runCheckins('bad',response),/not configured/);
  await assert.rejects(runCheckins(secret,async()=>new Response('',{status:401})),/401/);
+ await assert.rejects(runCheckins(secret,async()=>Response.redirect('https://example.com',302)),/redirect refused/);
 });
